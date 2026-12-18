@@ -28,7 +28,7 @@
 #import "main/main.h"
 #import "main/cheat.h"
 
-void new_vi()
+void new_vi(void)
 {
     GET_CURRENT_OR_RETURN();
     

@@ -34,6 +34,9 @@ REPO_ROOT="$(dirname "$SCRIPT_DIR")"
 APPCAST="$REPO_ROOT/appcast.xml"
 DMG="$REPO_ROOT/Releases/OpenEmuARM.dmg"
 IDENTITY="Developer ID Application"
+TEAM_ID=$(security find-identity -v -p codesigning \
+  | sed -n 's/.*Developer ID Application:.*(\([A-Z0-9]*\)).*/\1/p' \
+  | head -1)
 
 die() { echo ""; echo "ERROR: $*" >&2; exit 1; }
 step() { echo ""; echo "══════════════════════════════════════"; echo "  $*"; echo "══════════════════════════════════════"; }
@@ -60,6 +63,7 @@ fi
 
 [ -n "$SIGN_UPDATE" ] || die "sign_update not found. Build the project in Xcode first to resolve the Sparkle package."
 echo "sign_update: $SIGN_UPDATE"
+[ -n "$TEAM_ID" ] || die "Developer ID team could not be read from the signing certificate."
 
 # ── Preflight checks ─────────────────────────────────────────────────────────
 step "Preflight checks"
@@ -146,8 +150,9 @@ xcodebuild archive \
   CURRENT_PROJECT_VERSION="$PLIST_BUILD_VERSION" \
   CODE_SIGN_IDENTITY="$IDENTITY" \
   CODE_SIGN_STYLE=Manual \
+  DEVELOPMENT_TEAM="$TEAM_ID" \
   ENABLE_HARDENED_RUNTIME=YES \
-  2>&1 | grep -E "^(Archive|error:|warning:|BUILD)" | tail -20
+  2>&1 | grep -E "(Archive|error:|warning:|BUILD)" | tail -20
 
 [ -d "$ARCHIVE_PATH" ] || die "Archive not found at expected path: $ARCHIVE_PATH"
 echo "Archive: $ARCHIVE_PATH"

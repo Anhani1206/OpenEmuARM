@@ -71,7 +71,7 @@ static void update_local_pal_gg(int num) {
 }
 #endif
 
-static __INLINE__ void readjust_name_table() {
+static __INLINE__ void readjust_name_table(void) {
     if(smsvdp.lines == 192) {
         smsvdp.name_table = smsvdp.vram + ((smsvdp.regs[2] & 0x0E) << 10);
     }

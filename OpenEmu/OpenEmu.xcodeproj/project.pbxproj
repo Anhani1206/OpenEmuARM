@@ -3,7 +3,7 @@
 	archiveVersion = 1;
 	classes = {
 	};
-	objectVersion = 55;
+	objectVersion = 70;
 	objects = {
 
 /* Begin PBXAggregateTarget section */
@@ -140,6 +140,7 @@
 		05F5BAED228662D3004D713C /* OpenEmuShaders.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 05F5BAE8228662C5004D713C /* OpenEmuShaders.framework */; };
 		05F5BAEE22866317004D713C /* OpenEmuShaders.framework in Copy Frameworks to App Frameworks */ = {isa = PBXBuildFile; fileRef = 05F5BAE8228662C5004D713C /* OpenEmuShaders.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		060837EB57D7C9F44F51156B /* OESyncStatusOverlayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5CCE228E57ED51524BAE52BB /* OESyncStatusOverlayView.swift */; };
+		0C0D1E0F000000000000C002 /* OERumble.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0C0D1E0F000000000000C001 /* OERumble.swift */; };
 		0E026D7220704B74B7A5E66C /* Wii.oesystemplugin in Copy System Plugins to App Plugins */ = {isa = PBXBuildFile; fileRef = AC6CB8F335B64A48AE857C59 /* Wii.oesystemplugin */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		12EDAEC64C70D710AF8B8065 /* OEGoogleDriveConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9BAF3ECDABF5A2D068218C7F /* OEGoogleDriveConfig.swift */; };
 		141554211442B7B100A01683 /* OEN64SystemResponder.m in Sources */ = {isa = PBXBuildFile; fileRef = 141554201442B7B100A01683 /* OEN64SystemResponder.m */; };
@@ -246,7 +247,27 @@
 		6DAB96D7C11047B4AA72206A /* Controller-Mappings.plist in Resources */ = {isa = PBXBuildFile; fileRef = 68416A57049F48B997026285 /* Controller-Mappings.plist */; };
 		7733FED43038F526005F6159 /* CheatSearchViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7733FED23038F526005F6159 /* CheatSearchViewController.swift */; };
 		7733FED63038F531005F6159 /* CheatSearchWindowController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7733FED53038F531005F6159 /* CheatSearchWindowController.swift */; };
-		777FC50D306D251400478824 /* SetupAssistant.swift in Sources */ = {isa = PBXBuildFile; fileRef = 777FC50C306D251400478824 /* SetupAssistant.swift */; };
+		7782724C30B467AB009A84A8 /* BigPictureSounds.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7782724430B467AB009A84A8 /* BigPictureSounds.swift */; };
+		7782724D30B467AB009A84A8 /* BigPictureSystemGestures.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7782724530B467AB009A84A8 /* BigPictureSystemGestures.swift */; };
+		7782724E30B467AB009A84A8 /* BigPictureNavigation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7782724230B467AB009A84A8 /* BigPictureNavigation.swift */; };
+		7782724F30B467AB009A84A8 /* BigPictureView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7782724730B467AB009A84A8 /* BigPictureView.swift */; };
+		7782725030B467AB009A84A8 /* BigPictureTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7782724630B467AB009A84A8 /* BigPictureTheme.swift */; };
+		7782725130B467AB009A84A8 /* OEArtworkLocation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7782724830B467AB009A84A8 /* OEArtworkLocation.swift */; };
+		7782725230B467AB009A84A8 /* OEBigPictureAchievements.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7782724A30B467AB009A84A8 /* OEBigPictureAchievements.swift */; };
+		7782725330B467AB009A84A8 /* OEArtworkStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7782724930B467AB009A84A8 /* OEArtworkStore.swift */; };
+		7782725430B467AB009A84A8 /* BigPictureScreens.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7782724330B467AB009A84A8 /* BigPictureScreens.swift */; };
+		7782725530B467AB009A84A8 /* OEBigPictureArt.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7782724B30B467AB009A84A8 /* OEBigPictureArt.swift */; };
+		7782728630B46CBD009A84A8 /* OEArtworkCoverSource.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7782728530B46CBD009A84A8 /* OEArtworkCoverSource.swift */; };
+		7782728830B46CBD009A84A8 /* SteamGridDBClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7782728730B46CBD009A84A8 /* SteamGridDBClient.swift */; };
+		7782728A30B46CBE009A84A8 /* OEHeroArtFetcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7782728930B46CBE009A84A8 /* OEHeroArtFetcher.swift */; };
+		7782729730B477BE009A84A8 /* OpenEmuSystem.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = C6D120C417112E1300E868A8 /* OpenEmuSystem.framework */; };
+		778272A230B478E1009A84A8 /* Controller-Preferences.plist in Resources */ = {isa = PBXBuildFile; fileRef = 7782729130B47702009A84A8 /* Controller-Preferences.plist */; };
+		778272A330B478F2009A84A8 /* Controller-Mappings.plist in Resources */ = {isa = PBXBuildFile; fileRef = 7782729030B47702009A84A8 /* Controller-Mappings.plist */; };
+		778272A430B47916009A84A8 /* Keyboard-Mappings.plist in Resources */ = {isa = PBXBuildFile; fileRef = 7782728F30B47701009A84A8 /* Keyboard-Mappings.plist */; };
+		778272A530B479D5009A84A8 /* 3DS.oesystemplugin in Copy System Plugins to App Plugins */ = {isa = PBXBuildFile; fileRef = 778272A030B477BE009A84A8 /* 3DS.oesystemplugin */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
+		778272A830B47C46009A84A8 /* OE3DSSystemResponder.m in Sources */ = {isa = PBXBuildFile; fileRef = 778272A730B47C46009A84A8 /* OE3DSSystemResponder.m */; };
+		778272AA30B47C47009A84A8 /* OE3DSSystemController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 778272A930B47C47009A84A8 /* OE3DSSystemController.swift */; };
+		778272AC30B47EBB009A84A8 /* Assets.car in Resources */ = {isa = PBXBuildFile; fileRef = 778272AB30B47EBB009A84A8 /* Assets.car */; };
 		779469BB302F3405006A35D6 /* PlayStation 2.oesystemplugin in Copy System Plugins to App Plugins */ = {isa = PBXBuildFile; fileRef = 3DB744BA1BD8BA9E00C23E74 /* PlayStation 2.oesystemplugin */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		779469C6302F4901006A35D6 /* NeoGeo.oesystemplugin in Copy System Plugins to App Plugins */ = {isa = PBXBuildFile; fileRef = 779469C0302F48A0006A35D6 /* NeoGeo.oesystemplugin */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		779469CC302F4F7F006A35D6 /* Controller-Preferences.plist in Resources */ = {isa = PBXBuildFile; fileRef = 779469CB302F4F7F006A35D6 /* Controller-Preferences.plist */; };
@@ -270,7 +291,24 @@
 		77B16D2D304EB18B002558CA /* BrowseOnlineCheatsWindowController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77B16D2B304EB18B002558CA /* BrowseOnlineCheatsWindowController.swift */; };
 		77B5C93C30501C77005DC18F /* OERetroAchievementsTransport.m in Sources */ = {isa = PBXBuildFile; fileRef = OE0RA0FILEREF00000000001 /* OERetroAchievementsTransport.m */; };
 		77B5C93D30501C93005DC18F /* rcheevos_build.c in Sources */ = {isa = PBXBuildFile; fileRef = OE0RC0FILEREF00000000001 /* rcheevos_build.c */; };
+		77D6277830B5F6EE004F64D9 /* OEArtworkPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77D6277730B5F6EE004F64D9 /* OEArtworkPicker.swift */; };
+		77D6277A30B5F6EE004F64D9 /* OEArtworkBulk.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77D6277930B5F6EE004F64D9 /* OEArtworkBulk.swift */; };
+		77D6277C30B5F6EF004F64D9 /* OEArtworkBackup.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77D6277B30B5F6EF004F64D9 /* OEArtworkBackup.swift */; };
+		77D6277E30B5F6F0004F64D9 /* PrefArtworkProvidersController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77D6277D30B5F6F0004F64D9 /* PrefArtworkProvidersController.swift */; };
+		77D6278030B5F6F0004F64D9 /* ArtworkFolderScan.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77D6277F30B5F6F0004F64D9 /* ArtworkFolderScan.swift */; };
+		77D6278230B5F863004F64D9 /* ArtworkFolderMatcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77D6278130B5F863004F64D9 /* ArtworkFolderMatcher.swift */; };
+		77E3D79C30C0B89600A20E4E /* CheatWorksService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77E3D79B30C0B89600A20E4E /* CheatWorksService.swift */; };
+		77E3D79E30C0B89A00A20E4E /* CheatWorksStorage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77E3D79D30C0B89A00A20E4E /* CheatWorksStorage.swift */; };
+		77E3D7A030C0B89E00A20E4E /* CheatWorksEmulatorCode.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77E3D79F30C0B89E00A20E4E /* CheatWorksEmulatorCode.swift */; };
+		77E3D7A230C0B8A200A20E4E /* CheatWorksSystem.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77E3D7A130C0B8A200A20E4E /* CheatWorksSystem.swift */; };
+		77E3D7A430C0B8A700A20E4E /* CheatWorksAuthClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77E3D7A330C0B8A700A20E4E /* CheatWorksAuthClient.swift */; };
+		77E3D7A630C0B8AD00A20E4E /* CheatWorksConfiguration.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77E3D7A530C0B8AD00A20E4E /* CheatWorksConfiguration.swift */; };
+		77E3D7A830C0B8B300A20E4E /* CheatWorksDeviceIdentity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77E3D7A730C0B8B300A20E4E /* CheatWorksDeviceIdentity.swift */; };
+		77E3D7BD30C0BC6100A20E4E /* ControlOption.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77E3D7BC30C0BC6100A20E4E /* ControlOption.swift */; };
+		77E3D7BF30C0BD4400A20E4E /* PugsyCheatFile.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77E3D7BE30C0BD4400A20E4E /* PugsyCheatFile.swift */; };
 		77EDB2A830501D980006B05D /* OERetroAchievementsLoginClient.m in Sources */ = {isa = PBXBuildFile; fileRef = 77EDB2A630501D980006B05D /* OERetroAchievementsLoginClient.m */; };
+		77FBD8F230D5A6A9008438CF /* CheatWorksConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77E3D79730C0B89500A20E4E /* CheatWorksConfig.swift */; };
+		77FBD8F330D5A701008438CF /* CheatWorksSecrets.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77E3D79930C0B89600A20E4E /* CheatWorksSecrets.swift */; };
 		8227756B1489471A00B19E27 /* OEGGSystemResponder.m in Sources */ = {isa = PBXBuildFile; fileRef = 8227755C1489471A00B19E27 /* OEGGSystemResponder.m */; };
 		82C2909114840024007C0214 /* OENGPSystemResponder.m in Sources */ = {isa = PBXBuildFile; fileRef = 820EB7571483F9D3008EC398 /* OENGPSystemResponder.m */; };
 		82DD29DB12369F1100B58A8F /* KeyboardUsages.plist in Resources */ = {isa = PBXBuildFile; fileRef = 82DD29DA12369F1100B58A8F /* KeyboardUsages.plist */; };
@@ -602,8 +640,7 @@
 		94E6C304166DB15900082F27 /* Controller-Mappings.plist in Resources */ = {isa = PBXBuildFile; fileRef = 94E6C303166DB15900082F27 /* Controller-Mappings.plist */; };
 		9ACAEF142DD44E2AACFFB26F /* OEWiiSystemResponder.m in Sources */ = {isa = PBXBuildFile; fileRef = 4C5E668B27CE43FF88AE57AF /* OEWiiSystemResponder.m */; };
 		B0AE59BFF66F969F8E586EBA /* Jaguar.oesystemplugin in Copy System Plugins to App Plugins */ = {isa = PBXBuildFile; fileRef = 943C80121708A62E00D8D93E /* Jaguar.oesystemplugin */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
-		C0D2C87DC8E70B924B0364B8 /* ArtworkFolderMatcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5948C5F42D3088794677A8C0 /* ArtworkFolderMatcher.swift */; };
-		C3A0FE0857AF614EBC218749 /* OpenEmuLibretroBridge.oecoreplugin in Copy Libretro Bridge to App PlugIns */ = {isa = PBXBuildFile; fileRef = C44B2D2208894931909A8618 /* OpenEmuLibretroBridge.oecoreplugin */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		C3A0FE0857AF614EBC218749 /* OpenEmuLibretroBridge.oecoreplugin in Copy Libretro Bridge to App PlugIns */ = {isa = PBXBuildFile; fileRef = C44B2D2208894931909A8618 /* OpenEmuLibretroBridge.oecoreplugin */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		C6252DAC14E752E300350A13 /* Controller-Preferences.plist in Resources */ = {isa = PBXBuildFile; fileRef = C6252DAA14E752E300350A13 /* Controller-Preferences.plist */; };
 		C6252DAE14E7556800350A13 /* Controller-Preferences.plist in Resources */ = {isa = PBXBuildFile; fileRef = C6252DAD14E7556800350A13 /* Controller-Preferences.plist */; };
 		C6252DB214E7566600350A13 /* Controller-Preferences.plist in Resources */ = {isa = PBXBuildFile; fileRef = C6252DB114E7566600350A13 /* Controller-Preferences.plist */; };
@@ -1088,6 +1125,7 @@
 			dstPath = Systems;
 			dstSubfolderSpec = 13;
 			files = (
+				778272A530B479D5009A84A8 /* 3DS.oesystemplugin in Copy System Plugins to App Plugins */,
 				779469C6302F4901006A35D6 /* NeoGeo.oesystemplugin in Copy System Plugins to App Plugins */,
 				779469BB302F3405006A35D6 /* PlayStation 2.oesystemplugin in Copy System Plugins to App Plugins */,
 				87F077B423B68D02001FFC9B /* GameCube.oesystemplugin in Copy System Plugins to App Plugins */,
@@ -1220,6 +1258,7 @@
 		086769661B96E92C006545DA /* Keyboard-Mappings.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; path = "Keyboard-Mappings.plist"; sourceTree = "<group>"; };
 		086769681B96E936006545DA /* Controller-Preferences.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; path = "Controller-Preferences.plist"; sourceTree = "<group>"; };
 		0867696A1B96E93F006545DA /* Controller-Mappings.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; path = "Controller-Mappings.plist"; sourceTree = "<group>"; };
+		0C0D1E0F000000000000C001 /* OERumble.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OERumble.swift; sourceTree = "<group>"; };
 		0EF37C00BE9099269AB29467 /* PrefCloudSyncController.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PrefCloudSyncController.swift; sourceTree = "<group>"; };
 		1415540F1442B3B300A01683 /* N64.oesystemplugin */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = N64.oesystemplugin; sourceTree = BUILT_PRODUCTS_DIR; };
 		1415541F1442B7B100A01683 /* OEN64SystemResponder.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = OEN64SystemResponder.h; sourceTree = "<group>"; };
@@ -1371,6 +1410,29 @@
 		7733FED23038F526005F6159 /* CheatSearchViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CheatSearchViewController.swift; sourceTree = "<group>"; };
 		7733FED53038F531005F6159 /* CheatSearchWindowController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CheatSearchWindowController.swift; sourceTree = "<group>"; };
 		777FC50C306D251400478824 /* SetupAssistant.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SetupAssistant.swift; sourceTree = "<group>"; };
+		7782724230B467AB009A84A8 /* BigPictureNavigation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BigPictureNavigation.swift; sourceTree = "<group>"; };
+		7782724330B467AB009A84A8 /* BigPictureScreens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BigPictureScreens.swift; sourceTree = "<group>"; };
+		7782724430B467AB009A84A8 /* BigPictureSounds.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BigPictureSounds.swift; sourceTree = "<group>"; };
+		7782724530B467AB009A84A8 /* BigPictureSystemGestures.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BigPictureSystemGestures.swift; sourceTree = "<group>"; };
+		7782724630B467AB009A84A8 /* BigPictureTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BigPictureTheme.swift; sourceTree = "<group>"; };
+		7782724730B467AB009A84A8 /* BigPictureView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BigPictureView.swift; sourceTree = "<group>"; };
+		7782724830B467AB009A84A8 /* OEArtworkLocation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OEArtworkLocation.swift; sourceTree = "<group>"; };
+		7782724930B467AB009A84A8 /* OEArtworkStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OEArtworkStore.swift; sourceTree = "<group>"; };
+		7782724A30B467AB009A84A8 /* OEBigPictureAchievements.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OEBigPictureAchievements.swift; sourceTree = "<group>"; };
+		7782724B30B467AB009A84A8 /* OEBigPictureArt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OEBigPictureArt.swift; sourceTree = "<group>"; };
+		7782728530B46CBD009A84A8 /* OEArtworkCoverSource.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OEArtworkCoverSource.swift; sourceTree = "<group>"; };
+		7782728730B46CBD009A84A8 /* SteamGridDBClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SteamGridDBClient.swift; sourceTree = "<group>"; };
+		7782728930B46CBE009A84A8 /* OEHeroArtFetcher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OEHeroArtFetcher.swift; sourceTree = "<group>"; };
+		7782728E30B476E5009A84A8 /* 3DS-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "3DS-Info.plist"; sourceTree = "<group>"; };
+		7782728F30B47701009A84A8 /* Keyboard-Mappings.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "Keyboard-Mappings.plist"; sourceTree = "<group>"; };
+		7782729030B47702009A84A8 /* Controller-Mappings.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "Controller-Mappings.plist"; sourceTree = "<group>"; };
+		7782729130B47702009A84A8 /* Controller-Preferences.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "Controller-Preferences.plist"; sourceTree = "<group>"; };
+		778272A030B477BE009A84A8 /* 3DS.oesystemplugin */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = 3DS.oesystemplugin; sourceTree = BUILT_PRODUCTS_DIR; };
+		778272A130B4780B009A84A8 /* NDS copy-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; name = "NDS copy-Info.plist"; path = "/Users/marceloanhani/Documents/GitHub/OpenEmuARM/OpenEmu/NDS copy-Info.plist"; sourceTree = "<absolute>"; };
+		778272A630B47C45009A84A8 /* OE3DSSystemResponder.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = OE3DSSystemResponder.h; sourceTree = "<group>"; };
+		778272A730B47C46009A84A8 /* OE3DSSystemResponder.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = OE3DSSystemResponder.m; sourceTree = "<group>"; };
+		778272A930B47C47009A84A8 /* OE3DSSystemController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OE3DSSystemController.swift; sourceTree = "<group>"; };
+		778272AB30B47EBB009A84A8 /* Assets.car */ = {isa = PBXFileReference; lastKnownFileType = file; name = Assets.car; path = SystemPlugins/3DS/Assets.car; sourceTree = "<group>"; };
 		779469C0302F48A0006A35D6 /* NeoGeo.oesystemplugin */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = NeoGeo.oesystemplugin; sourceTree = BUILT_PRODUCTS_DIR; };
 		779469CA302F4E2B006A35D6 /* NeoGeo-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "NeoGeo-Bridging-Header.h"; sourceTree = "<group>"; };
 		779469CB302F4F7F006A35D6 /* Controller-Preferences.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "Controller-Preferences.plist"; sourceTree = "<group>"; };
@@ -1386,6 +1448,23 @@
 		77B16D25304EB13B002558CA /* CheatFeedbackService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CheatFeedbackService.swift; sourceTree = "<group>"; };
 		77B16D28304EB187002558CA /* BrowseOnlineCheatsViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrowseOnlineCheatsViewController.swift; sourceTree = "<group>"; };
 		77B16D2B304EB18B002558CA /* BrowseOnlineCheatsWindowController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrowseOnlineCheatsWindowController.swift; sourceTree = "<group>"; };
+		77D6277730B5F6EE004F64D9 /* OEArtworkPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OEArtworkPicker.swift; sourceTree = "<group>"; };
+		77D6277930B5F6EE004F64D9 /* OEArtworkBulk.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OEArtworkBulk.swift; sourceTree = "<group>"; };
+		77D6277B30B5F6EF004F64D9 /* OEArtworkBackup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OEArtworkBackup.swift; sourceTree = "<group>"; };
+		77D6277D30B5F6F0004F64D9 /* PrefArtworkProvidersController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrefArtworkProvidersController.swift; sourceTree = "<group>"; };
+		77D6277F30B5F6F0004F64D9 /* ArtworkFolderScan.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArtworkFolderScan.swift; sourceTree = "<group>"; };
+		77D6278130B5F863004F64D9 /* ArtworkFolderMatcher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArtworkFolderMatcher.swift; sourceTree = "<group>"; };
+		77E3D79730C0B89500A20E4E /* CheatWorksConfig.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CheatWorksConfig.swift; sourceTree = "<group>"; };
+		77E3D79930C0B89600A20E4E /* CheatWorksSecrets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CheatWorksSecrets.swift; sourceTree = "<group>"; };
+		77E3D79B30C0B89600A20E4E /* CheatWorksService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CheatWorksService.swift; sourceTree = "<group>"; };
+		77E3D79D30C0B89A00A20E4E /* CheatWorksStorage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CheatWorksStorage.swift; sourceTree = "<group>"; };
+		77E3D79F30C0B89E00A20E4E /* CheatWorksEmulatorCode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CheatWorksEmulatorCode.swift; sourceTree = "<group>"; };
+		77E3D7A130C0B8A200A20E4E /* CheatWorksSystem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CheatWorksSystem.swift; sourceTree = "<group>"; };
+		77E3D7A330C0B8A700A20E4E /* CheatWorksAuthClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CheatWorksAuthClient.swift; sourceTree = "<group>"; };
+		77E3D7A530C0B8AD00A20E4E /* CheatWorksConfiguration.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CheatWorksConfiguration.swift; sourceTree = "<group>"; };
+		77E3D7A730C0B8B300A20E4E /* CheatWorksDeviceIdentity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CheatWorksDeviceIdentity.swift; sourceTree = "<group>"; };
+		77E3D7BC30C0BC6100A20E4E /* ControlOption.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ControlOption.swift; sourceTree = "<group>"; };
+		77E3D7BE30C0BD4400A20E4E /* PugsyCheatFile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PugsyCheatFile.swift; sourceTree = "<group>"; };
 		77EDB2A530501D980006B05D /* OERetroAchievementsLoginClient.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = OERetroAchievementsLoginClient.h; sourceTree = "<group>"; };
 		77EDB2A630501D980006B05D /* OERetroAchievementsLoginClient.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = OERetroAchievementsLoginClient.m; sourceTree = "<group>"; };
 		7F313F192A607A17009EBADB /* ar */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ar; path = ar.lproj/InfoPlist.strings; sourceTree = "<group>"; };
@@ -1987,6 +2066,10 @@
 		OE0RC0FILEREF00000000001 /* rcheevos_build.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; name = rcheevos_build.c; path = ../Vendor/rcheevos/rcheevos_build.c; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+		7782727930B46A13009A84A8 /* BigPictureSounds */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = BigPictureSounds; sourceTree = "<group>"; };
+/* End PBXFileSystemSynchronizedRootGroup section */
+
 /* Begin PBXFrameworksBuildPhase section */
 		012148022537C6D6007F3C84 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
@@ -2057,6 +2140,14 @@
 			buildActionMask = 2147483647;
 			files = (
 				3DB744AB1BD8BA9E00C23E74 /* OpenEmuSystem.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		7782729630B477BE009A84A8 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				7782729730B477BE009A84A8 /* OpenEmuSystem.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -2708,6 +2799,7 @@
 				8F7C2948288A2A2200A16C09 /* OECoreListUpdater */,
 				C44B2D2208894931909A8618 /* OpenEmuLibretroBridge.oecoreplugin */,
 				779469C0302F48A0006A35D6 /* NeoGeo.oesystemplugin */,
+				778272A030B477BE009A84A8 /* 3DS.oesystemplugin */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -2819,6 +2911,7 @@
 		2A37F4AAFDCFA73011CA2CEA /* OpenEmu */ = {
 			isa = PBXGroup;
 			children = (
+				778272AB30B47EBB009A84A8 /* Assets.car */,
 				779469D7302F5585006A35D6 /* NeoGeo */,
 				779469CB302F4F7F006A35D6 /* Controller-Preferences.plist */,
 				779469CE302F4F91006A35D6 /* Controller-Mappings.plist */,
@@ -2851,6 +2944,30 @@
 				77B16D28304EB187002558CA /* BrowseOnlineCheatsViewController.swift */,
 				77B16D2B304EB18B002558CA /* BrowseOnlineCheatsWindowController.swift */,
 				777FC50C306D251400478824 /* SetupAssistant.swift */,
+				7782724230B467AB009A84A8 /* BigPictureNavigation.swift */,
+				7782724330B467AB009A84A8 /* BigPictureScreens.swift */,
+				7782724430B467AB009A84A8 /* BigPictureSounds.swift */,
+				7782724530B467AB009A84A8 /* BigPictureSystemGestures.swift */,
+				7782724630B467AB009A84A8 /* BigPictureTheme.swift */,
+				7782724730B467AB009A84A8 /* BigPictureView.swift */,
+				7782724830B467AB009A84A8 /* OEArtworkLocation.swift */,
+				7782724930B467AB009A84A8 /* OEArtworkStore.swift */,
+				7782724A30B467AB009A84A8 /* OEBigPictureAchievements.swift */,
+				7782724B30B467AB009A84A8 /* OEBigPictureArt.swift */,
+				7782728530B46CBD009A84A8 /* OEArtworkCoverSource.swift */,
+				7782728730B46CBD009A84A8 /* SteamGridDBClient.swift */,
+				7782728930B46CBE009A84A8 /* OEHeroArtFetcher.swift */,
+				778272A130B4780B009A84A8 /* NDS copy-Info.plist */,
+				77D6277730B5F6EE004F64D9 /* OEArtworkPicker.swift */,
+				77D6277930B5F6EE004F64D9 /* OEArtworkBulk.swift */,
+				77D6277B30B5F6EF004F64D9 /* OEArtworkBackup.swift */,
+				77D6277D30B5F6F0004F64D9 /* PrefArtworkProvidersController.swift */,
+				77D6277F30B5F6F0004F64D9 /* ArtworkFolderScan.swift */,
+				77D6278130B5F863004F64D9 /* ArtworkFolderMatcher.swift */,
+				77E3D79730C0B89500A20E4E /* CheatWorksConfig.swift */,
+				77E3D79930C0B89600A20E4E /* CheatWorksSecrets.swift */,
+				77E3D7BC30C0BC6100A20E4E /* ControlOption.swift */,
+				77E3D7BE30C0BD4400A20E4E /* PugsyCheatFile.swift */,
 			);
 			indentWidth = 4;
 			name = OpenEmu;
@@ -2907,6 +3024,7 @@
 				8F22764629D301FC001FB9F8 /* Config.xcconfig */,
 				8F22765029D30551001FB9F8 /* CodeSignDefault.xcconfig */,
 				8F22764529D2FDE3001FB9F8 /* CodeSign.xcconfig */,
+				7782727930B46A13009A84A8 /* BigPictureSounds */,
 			);
 			name = Resources;
 			sourceTree = "<group>";
@@ -3111,6 +3229,7 @@
 		53439B3313B930A9005C0CC8 /* Controls */ = {
 			isa = PBXGroup;
 			children = (
+				0C0D1E0F000000000000C001 /* OERumble.swift */,
 				5A3DB1681D8C93C3009445EC /* PreferencesControlsBox.swift */,
 				8F0D804624ED76C3001BD8E2 /* ControlsLabels.swift */,
 				8396CC5514068DA90096F791 /* ControlsKeyButton.swift */,
@@ -3133,6 +3252,20 @@
 			name = "Swift Bridging Header";
 			sourceTree = "<group>";
 		};
+		60AC4F7343374E569152609F /* CheatWorksKit */ = {
+			isa = PBXGroup;
+			children = (
+				77E3D79B30C0B89600A20E4E /* CheatWorksService.swift */,
+				77E3D79D30C0B89A00A20E4E /* CheatWorksStorage.swift */,
+				77E3D79F30C0B89E00A20E4E /* CheatWorksEmulatorCode.swift */,
+				77E3D7A130C0B8A200A20E4E /* CheatWorksSystem.swift */,
+				77E3D7A330C0B8A700A20E4E /* CheatWorksAuthClient.swift */,
+				77E3D7A530C0B8AD00A20E4E /* CheatWorksConfiguration.swift */,
+				77E3D7A730C0B8B300A20E4E /* CheatWorksDeviceIdentity.swift */,
+			);
+			path = CheatWorksKit;
+			sourceTree = "<group>";
+		};
 		7719B95D302DF5720040DDD8 /* Recovered References */ = {
 			isa = PBXGroup;
 			children = (
@@ -3142,6 +3275,28 @@
 				77EDB2A630501D980006B05D /* OERetroAchievementsLoginClient.m */,
 			);
 			name = "Recovered References";
+			sourceTree = "<group>";
+		};
+		7782728B30B474A5009A84A8 /* 3DS */ = {
+			isa = PBXGroup;
+			children = (
+				7782728D30B476D7009A84A8 /* Supporting Files */,
+				778272A630B47C45009A84A8 /* OE3DSSystemResponder.h */,
+				778272A730B47C46009A84A8 /* OE3DSSystemResponder.m */,
+				778272A930B47C47009A84A8 /* OE3DSSystemController.swift */,
+			);
+			path = 3DS;
+			sourceTree = "<group>";
+		};
+		7782728D30B476D7009A84A8 /* Supporting Files */ = {
+			isa = PBXGroup;
+			children = (
+				7782728E30B476E5009A84A8 /* 3DS-Info.plist */,
+				7782728F30B47701009A84A8 /* Keyboard-Mappings.plist */,
+				7782729030B47702009A84A8 /* Controller-Mappings.plist */,
+				7782729130B47702009A84A8 /* Controller-Preferences.plist */,
+			);
+			path = "Supporting Files";
 			sourceTree = "<group>";
 		};
 		779469D7302F5585006A35D6 /* NeoGeo */ = {
@@ -4148,6 +4303,7 @@
 		B8396A2616B1FF9F2C6C8029 /* OpenEmu */ = {
 			isa = PBXGroup;
 			children = (
+				60AC4F7343374E569152609F /* CheatWorksKit */,
 				9BAF3ECDABF5A2D068218C7F /* OEGoogleDriveConfig.swift */,
 				6F74677D2124A2E934C10038 /* OESaveSyncManager.swift */,
 				9964A7D7B3C4438D9BE62654 /* OEFolderBackupManager.swift */,
@@ -4317,6 +4473,7 @@
 				94A224851707541E00098DA0 /* Virtual Boy */,
 				943C80371708F23900D8D93E /* VMU */,
 				94A224451707539D00098DA0 /* WonderSwan */,
+				7782728B30B474A5009A84A8 /* 3DS */,
 			);
 			name = "System Plugins";
 			path = SystemPlugins;
@@ -4593,6 +4750,23 @@
 			productReference = 3DB744BA1BD8BA9E00C23E74 /* PlayStation 2.oesystemplugin */;
 			productType = "com.apple.product-type.bundle";
 		};
+		7782729230B477BE009A84A8 /* 3DS */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 7782729D30B477BE009A84A8 /* Build configuration list for PBXNativeTarget "3DS" */;
+			buildPhases = (
+				7782729330B477BE009A84A8 /* Sources */,
+				7782729630B477BE009A84A8 /* Frameworks */,
+				7782729830B477BE009A84A8 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = 3DS;
+			productName = NDS;
+			productReference = 778272A030B477BE009A84A8 /* 3DS.oesystemplugin */;
+			productType = "com.apple.product-type.bundle";
+		};
 		779469BF302F48A0006A35D6 /* NeoGeo */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = 779469C1302F48A0006A35D6 /* Build configuration list for PBXNativeTarget "NeoGeo" */;
@@ -4740,6 +4914,9 @@
 				8F94DEDB250ED838003A1F33 /* PBXTargetDependency */,
 				012148262537D7FD007F3C84 /* PBXTargetDependency */,
 				8C3EDA79716FE3BD460C1FF0 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				7782727930B46A13009A84A8 /* BigPictureSounds */,
 			);
 			name = OpenEmu;
 			packageProductDependencies = (
@@ -5373,8 +5550,9 @@
 		2A37F4A9FDCFA73011CA2CEA /* Project object */ = {
 			isa = PBXProject;
 			attributes = {
+				BuildIndependentTargetsInParallel = YES;
 				LastSwiftUpdateCheck = 1340;
-				LastUpgradeCheck = 1320;
+				LastUpgradeCheck = 2730;
 				TargetAttributes = {
 					012148042537C6D6007F3C84 = {
 						CreatedOnToolsVersion = 11.3.1;
@@ -5507,6 +5685,7 @@
 				8F7C2947288A2A2200A16C09 /* OECoreListUpdater */,
 				3566477D77521BFC689DF38B /* OpenEmuLibretroBridge */,
 				779469BF302F48A0006A35D6 /* NeoGeo */,
+				7782729230B477BE009A84A8 /* 3DS */,
 			);
 		};
 /* End PBXProject section */
@@ -5572,6 +5751,17 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		7782729830B477BE009A84A8 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				778272AC30B47EBB009A84A8 /* Assets.car in Resources */,
+				778272A430B47916009A84A8 /* Keyboard-Mappings.plist in Resources */,
+				778272A330B478F2009A84A8 /* Controller-Mappings.plist in Resources */,
+				778272A230B478E1009A84A8 /* Controller-Preferences.plist in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -6274,6 +6464,15 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		7782729330B477BE009A84A8 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				778272A830B47C46009A84A8 /* OE3DSSystemResponder.m in Sources */,
+				778272AA30B47C47009A84A8 /* OE3DSSystemController.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		779469BC302F48A0006A35D6 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -6335,7 +6534,11 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				77FBD8F330D5A701008438CF /* CheatWorksSecrets.swift in Sources */,
+				77FBD8F230D5A6A9008438CF /* CheatWorksConfig.swift in Sources */,
+				0C0D1E0F000000000000C002 /* OERumble.swift in Sources */,
 				77B5C93D30501C93005DC18F /* rcheevos_build.c in Sources */,
+				77E3D7A030C0B89E00A20E4E /* CheatWorksEmulatorCode.swift in Sources */,
 				77B5C93C30501C77005DC18F /* OERetroAchievementsTransport.m in Sources */,
 				C6252DC814E7A38000350A13 /* ControlsButtonSetupView.swift in Sources */,
 				0586AB22231A1E9A00BCDA6B /* OEGameLayerNotificationView.swift in Sources */,
@@ -6366,12 +6569,15 @@
 				8FDCCAD8270632AC00CBF2E3 /* OEGridViewFieldEditor.swift in Sources */,
 				53439AAB13B92CE6005C0CC8 /* OECollectionViewController.m in Sources */,
 				8F7AE88A2546802A00B837A8 /* InsetScrollView.swift in Sources */,
+				77D6278230B5F863004F64D9 /* ArtworkFolderMatcher.swift in Sources */,
+				77E3D7A830C0B8B300A20E4E /* CheatWorksDeviceIdentity.swift in Sources */,
 				53439AE313B92E59005C0CC8 /* RatingCell.swift in Sources */,
 				05A002D623DE5389007F0DB7 /* SidebarHeaderView.swift in Sources */,
 				8F58592F24F4340D009B8502 /* HomebrewOutlinedButton.swift in Sources */,
 				5A9606D21C0A5A570089B494 /* NSManagedObjectContext+LibraryDatabase.swift in Sources */,
 				5AFD06BD2058893B00DFE765 /* GameScannerViewController.swift in Sources */,
 				8370D3E11A8D2A7600313F87 /* ArrowCursorTextView.swift in Sources */,
+				77E3D7A230C0B8A200A20E4E /* CheatWorksSystem.swift in Sources */,
 				83F444FD196CA24B007E8C63 /* HomebrewViewController.swift in Sources */,
 				53439B6E13B932DB005C0CC8 /* PrefLibraryController.swift in Sources */,
 				0557CB1B22A781B60037175F /* OEShadersModel+OpenEmu.swift in Sources */,
@@ -6381,6 +6587,7 @@
 				051DDCB523E5D74400325147 /* AvailableLibrariesViewController.swift in Sources */,
 				8F65E76526F3988500471DC4 /* GridSizeSlider.swift in Sources */,
 				836AEA711975BFE100B86935 /* OEGridCell.m in Sources */,
+				77D6277A30B5F6EE004F64D9 /* OEArtworkBulk.swift in Sources */,
 				05644A4823331EA90033576F /* AboutViewController.swift in Sources */,
 				5A9606E81C0BCD350089B494 /* NSImage+DrawingAdditions.swift in Sources */,
 				83199722142741790068C865 /* ROMImporter.swift in Sources */,
@@ -6398,6 +6605,7 @@
 				83BABBEE1458978B0097F6B2 /* SetupAssistantTableView.swift in Sources */,
 				8F4A69732547F84500DFE092 /* GameControlsBarView.swift in Sources */,
 				8FB8A29526E296BD00F2B626 /* SidebarItem.swift in Sources */,
+				77D6277830B5F6EE004F64D9 /* OEArtworkPicker.swift in Sources */,
 				8F3062DB251A897F00BDFF1F /* OESearchField.swift in Sources */,
 				8FEA6770270373460034CFCE /* GameControlsBar.swift in Sources */,
 				8FC080272825914E00F18E15 /* OELibraryDatabase.swift in Sources */,
@@ -6409,6 +6617,9 @@
 				77B16D1A304EB12B002558CA /* CheatDatabaseService.swift in Sources */,
 				83F7DBAF18C0E2470029199C /* OEFileManager.m in Sources */,
 				EF2FDBEB14CFFE06002A64F2 /* ControlsKeyButton.swift in Sources */,
+				77D6278030B5F6F0004F64D9 /* ArtworkFolderScan.swift in Sources */,
+				77E3D7BF30C0BD4400A20E4E /* PugsyCheatFile.swift in Sources */,
+				77E3D79E30C0B89A00A20E4E /* CheatWorksStorage.swift in Sources */,
 				EF2FDBED14CFFE1B002A64F2 /* ControlsKeySeparatorView.swift in Sources */,
 				1B6DA4A914DDE6A40067F7F6 /* SetupAssistantQCOpenGLLayer.swift in Sources */,
 				83F4DE1314DFF9C200A82E36 /* InputLimitFormatter.swift in Sources */,
@@ -6418,6 +6629,7 @@
 				83955CB5165D939100572B34 /* BlankSlateView.swift in Sources */,
 				8FBAE9EB254BD7FA00446C3B /* NSControl+i18n.swift in Sources */,
 				0571307F259A8859001CB13A /* AppMover.swift in Sources */,
+				77E3D7A430C0B8A700A20E4E /* CheatWorksAuthClient.swift in Sources */,
 				05888F3A25A0373300286232 /* ShaderParametersViewController.swift in Sources */,
 				8F80217A24F45E4800DC82E3 /* ControlsScroller.swift in Sources */,
 				77B16D20304EB135002558CA /* OpenEmuCheatProvider.swift in Sources */,
@@ -6429,7 +6641,19 @@
 				C68A54E61516AD3C001053F2 /* OEDatabase.xcdatamodeld in Sources */,
 				8F4198B025B68B7500A7F0BE /* OELibraryDatabase+Maintenance.swift in Sources */,
 				8FEE03D726D555E80087CB51 /* OEDBSaveState.swift in Sources */,
+				77D6277E30B5F6F0004F64D9 /* PrefArtworkProvidersController.swift in Sources */,
 				8314A98C155410EF00DF13B5 /* OEDBItem.swift in Sources */,
+				7782724C30B467AB009A84A8 /* BigPictureSounds.swift in Sources */,
+				7782724D30B467AB009A84A8 /* BigPictureSystemGestures.swift in Sources */,
+				7782724E30B467AB009A84A8 /* BigPictureNavigation.swift in Sources */,
+				7782724F30B467AB009A84A8 /* BigPictureView.swift in Sources */,
+				7782725030B467AB009A84A8 /* BigPictureTheme.swift in Sources */,
+				77D6277C30B5F6EF004F64D9 /* OEArtworkBackup.swift in Sources */,
+				7782725130B467AB009A84A8 /* OEArtworkLocation.swift in Sources */,
+				7782725230B467AB009A84A8 /* OEBigPictureAchievements.swift in Sources */,
+				7782725330B467AB009A84A8 /* OEArtworkStore.swift in Sources */,
+				7782725430B467AB009A84A8 /* BigPictureScreens.swift in Sources */,
+				7782725530B467AB009A84A8 /* OEBigPictureArt.swift in Sources */,
 				8356AEF215DA703100AA6B44 /* ImportOperation.swift in Sources */,
 				8FEE03DB26D5560B0087CB51 /* OEDBGame.swift in Sources */,
 				8FE5DC0A270DC0B800878DFF /* OEDBSmartCollection.swift in Sources */,
@@ -6452,11 +6676,14 @@
 				CC0011223344557101900001 /* ScreenScraperDevCredentials.swift in Sources */,
 				8FBD79192736A17B00E455FC /* GameInfoHelper.swift in Sources */,
 				5A438A1B1D89AEB60061A47C /* OpenEmuApplication.swift in Sources */,
+				7782728A30B46CBE009A84A8 /* OEHeroArtFetcher.swift in Sources */,
 				8F2F92AA2519A9E700699691 /* GameScannerButton.swift in Sources */,
 				8F80217C24F45E6700DC82E3 /* ControlsPopUpButton.swift in Sources */,
 				5AC349311D89E4EB0089B26F /* NSDocumentController+Additions.swift in Sources */,
 				8FEE03D526D555B90087CB51 /* OEDBCollection.swift in Sources */,
+				7782728630B46CBD009A84A8 /* OEArtworkCoverSource.swift in Sources */,
 				832AB28C18649B550022DFB0 /* 1.0 Beta 4 to 1.0.xcmappingmodel in Sources */,
+				77E3D79C30C0B89600A20E4E /* CheatWorksService.swift in Sources */,
 				8FA87C5A2725F25500B65986 /* SQLiteDatabase.swift in Sources */,
 				0544B68923D14E6300F63D61 /* SidebarController.swift in Sources */,
 				83D33BD61AEB9ABE0085753B /* ALIterativeMigrator.m in Sources */,
@@ -6468,6 +6695,7 @@
 				0544B6A923D16DDC00F63D61 /* ScreenshotViewController.swift in Sources */,
 				8397082F163C405000E04871 /* 0.2 to 0.3.xcmappingmodel in Sources */,
 				8F419A0325B6C7AE00A7F0BE /* OEAppearance.swift in Sources */,
+				77E3D7A630C0B8AD00A20E4E /* CheatWorksConfiguration.swift in Sources */,
 				5A575DFB1E92B6CE00491B0D /* BIOSFile.swift in Sources */,
 				83C6C1DC190536CC00DD7B13 /* OEDBImageMigrationPolicy.m in Sources */,
 				8FBD791A2736C63D00E455FC /* XADArchive+OE.m in Sources */,
@@ -6479,6 +6707,7 @@
 				8FE5DC0C270DF56500878DFF /* LibraryMigrator.swift in Sources */,
 				779469D8302F5585006A35D6 /* OENeoGeoSystemController.swift in Sources */,
 				0544B6AA23D16DDC00F63D61 /* SaveStateViewController.swift in Sources */,
+				77E3D7BD30C0BC6100A20E4E /* ControlOption.swift in Sources */,
 				8FEC1BA024F7D37700DBBF72 /* TextButton.swift in Sources */,
 				83CB0C7A1A3F000700409FB2 /* BlankSlateSpinnerView.swift in Sources */,
 				5A6E80A71DCA6B210022F2AE /* OEGameCollectionViewController+TouchBar.swift in Sources */,
@@ -6502,7 +6731,6 @@
 				8F9410C0273A0167004C47CC /* CoreUpdater.swift in Sources */,
 				14FEB8870D5948A1BCD26EEF /* OELibretroMetadata.swift in Sources */,
 				94A4E992179F9D0400AD8C7D /* OEDBScreenshotsMedia.swift in Sources */,
-				777FC50D306D251400478824 /* SetupAssistant.swift in Sources */,
 				94A4E996179FAB9F00AD8C7D /* OEMediaViewController.m in Sources */,
 				8F4AEAC1273594E6005C6246 /* OpenVGDB.swift in Sources */,
 				83E89274197471F8004D4489 /* HomebrewCoverView.swift in Sources */,
@@ -6522,7 +6750,7 @@
 				1E0E90051A8932BB72161909 /* PrefCloudSyncController.swift in Sources */,
 				170AA9A84CF138836883E194 /* OEGoogleDriveSecrets.template.swift in Sources */,
 				F2E3C43668DB03A494D5B16E /* OECredentialStore.swift in Sources */,
-				C0D2C87DC8E70B924B0364B8 /* ArtworkFolderMatcher.swift in Sources */,
+				7782728830B46CBD009A84A8 /* SteamGridDBClient.swift in Sources */,
 				D3360575D5430005882E67D6 /* ArtworkImportReviewViewController.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -7399,7 +7627,6 @@
 		05DB72A92532681B0098459D /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				ALWAYS_EMBED_SWIFT_STANDARD_LIBRARIES = YES;
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
 				CLANG_CXX_LIBRARY = "libc++";
@@ -7440,7 +7667,6 @@
 		05DB72AA2532681B0098459D /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				ALWAYS_EMBED_SWIFT_STANDARD_LIBRARIES = YES;
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
 				CLANG_CXX_LIBRARY = "libc++";
@@ -7666,6 +7892,28 @@
 				WRAPPER_EXTENSION = oesystemplugin;
 			};
 			name = Debug;
+		};
+		7782729E30B477BE009A84A8 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				INFOPLIST_FILE = "SystemPlugins/3DS/Supporting Files/3DS-Info.plist";
+				MACOSX_DEPLOYMENT_TARGET = 26.0;
+				PRODUCT_BUNDLE_IDENTIFIER = org.openemu.3ds;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				WRAPPER_EXTENSION = oesystemplugin;
+			};
+			name = Debug;
+		};
+		7782729F30B477BE009A84A8 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				INFOPLIST_FILE = "SystemPlugins/3DS/Supporting Files/3DS-Info.plist";
+				MACOSX_DEPLOYMENT_TARGET = 26.0;
+				PRODUCT_BUNDLE_IDENTIFIER = org.openemu.3ds;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				WRAPPER_EXTENSION = oesystemplugin;
+			};
+			name = Release;
 		};
 		779469C2302F48A0006A35D6 /* Debug */ = {
 			isa = XCBuildConfiguration;
@@ -8519,7 +8767,6 @@
 		94CEB27617A84809005A2107 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				ARCHS = arm64;
 				INFOPLIST_FILE = "SystemPlugins/GameCube/GameCube-Info.plist";
 				MACOSX_DEPLOYMENT_TARGET = 26.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "org.openemu.$(PRODUCT_NAME:rfc1034identifier)";
@@ -8531,7 +8778,6 @@
 		94CEB27717A84809005A2107 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				ARCHS = arm64;
 				INFOPLIST_FILE = "SystemPlugins/GameCube/GameCube-Info.plist";
 				MACOSX_DEPLOYMENT_TARGET = 26.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "org.openemu.$(PRODUCT_NAME:rfc1034identifier)";
@@ -8566,12 +8812,11 @@
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = 8F22764629D301FC001FB9F8 /* Config.xcconfig */;
 			buildSettings = {
-				ALWAYS_EMBED_SWIFT_STANDARD_LIBRARIES = YES;
 				ASSETCATALOG_COMPILER_APPICON_NAME = OpenEmu;
 				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = NO;
 				CODE_SIGN_ENTITLEMENTS = OpenEmu.entitlements;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 28;
+				CURRENT_PROJECT_VERSION = 29;
 				DEVELOPMENT_TEAM = TNJWN4AX43;
 				EXCLUDED_ARCHS = x86_64;
 				FRAMEWORK_SEARCH_PATHS = (
@@ -8600,7 +8845,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 26.0;
-				MARKETING_VERSION = 2.2.0;
+				MARKETING_VERSION = 2.3.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "org.openemu.$(PRODUCT_NAME:rfc1034identifier)";
 				PRODUCT_NAME = OpenEmu;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited)";
@@ -8614,11 +8859,10 @@
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = 8F22764629D301FC001FB9F8 /* Config.xcconfig */;
 			buildSettings = {
-				ALWAYS_EMBED_SWIFT_STANDARD_LIBRARIES = YES;
 				ASSETCATALOG_COMPILER_APPICON_NAME = OpenEmu;
 				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = NO;
 				CODE_SIGN_ENTITLEMENTS = OpenEmu.entitlements;
-				CURRENT_PROJECT_VERSION = 28;
+				CURRENT_PROJECT_VERSION = 29;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DEVELOPMENT_TEAM = TNJWN4AX43;
 				EXCLUDED_ARCHS = x86_64;
@@ -8648,7 +8892,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 26.0;
-				MARKETING_VERSION = 2.2.0;
+				MARKETING_VERSION = 2.3.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "org.openemu.$(PRODUCT_NAME:rfc1034identifier)";
 				PRODUCT_NAME = OpenEmu;
 				SWIFT_OBJC_BRIDGING_HEADER = "OpenEmu-Bridging-Header.h";
@@ -8660,7 +8904,6 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
-				ARCHS = arm64;
 				CLANG_ANALYZER_LOCALIZABILITY_NONLOCALIZED = YES;
 				CLANG_ANALYZER_NONNULL = YES;
 				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
@@ -8722,6 +8965,7 @@
 				PRECOMPS_INCLUDE_HEADERS_FROM_BUILT_PRODUCTS_DIR = NO;
 				SDKROOT = macosx;
 				STRINGS_FILE_OUTPUT_ENCODING = "UTF-8";
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG_PRINT DEBUG";
 				SWIFT_VERSION = 5.0;
 			};
@@ -8731,7 +8975,6 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
-				ARCHS = arm64;
 				CLANG_ANALYZER_LOCALIZABILITY_NONLOCALIZED = YES;
 				CLANG_ANALYZER_NONNULL = YES;
 				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
@@ -8788,6 +9031,7 @@
 				PRECOMPS_INCLUDE_HEADERS_FROM_BUILT_PRODUCTS_DIR = NO;
 				SDKROOT = macosx;
 				STRINGS_FILE_OUTPUT_ENCODING = "UTF-8";
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_COMPILATION_MODE = wholemodule;
 				SWIFT_OPTIMIZATION_LEVEL = "-O";
 				SWIFT_VERSION = 5.0;
@@ -9060,6 +9304,15 @@
 			buildConfigurations = (
 				3DB744B81BD8BA9E00C23E74 /* Debug */,
 				3DB744B91BD8BA9E00C23E74 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		7782729D30B477BE009A84A8 /* Build configuration list for PBXNativeTarget "3DS" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				7782729E30B477BE009A84A8 /* Debug */,
+				7782729F30B477BE009A84A8 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

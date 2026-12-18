@@ -1476,7 +1476,7 @@
 			isa = PBXProject;
 			attributes = {
 				BuildIndependentTargetsInParallel = YES;
-				LastUpgradeCheck = 2700;
+				LastUpgradeCheck = 2730;
 				TargetAttributes = {
 					634BA32D2F6F93C6006BB7BE = {
 						CreatedOnToolsVersion = 26.3;

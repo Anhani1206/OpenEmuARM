@@ -81,6 +81,11 @@ CGFloat OEScaledValueWithCalibration(OEAxisCalibration cal, NSInteger rawValue)
 
 @implementation OEDeviceHandler
 
+- (void)forceFeedbackWithStrongIntensity:(CGFloat)strongIntensity weakIntensity:(CGFloat)weakIntensity
+{
+    // Base device handlers do not support rumble.
+}
+
 - (instancetype)init
 {
     NSAssert(NO, @"Use designated initializer instead.");

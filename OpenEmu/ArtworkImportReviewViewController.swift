@@ -56,7 +56,7 @@ final class ArtworkImportReviewViewController: NSViewController {
 
         let headline = NSTextField(labelWithString: matches.isEmpty
             ? NSLocalizedString("No matching artwork found.", comment: "")
-            : String(format: NSLocalizedString("Found artwork for %ld of %ld selected games.", comment: ""), matches.count, selectedGameCount))
+            : String(format: NSLocalizedString("Found %ld artwork file(s) for %ld selected games.", comment: ""), matches.count, selectedGameCount))
         headline.font = .boldSystemFont(ofSize: 13)
 
         let subheadline = NSTextField(labelWithString: unmatchedFileCount > 0
@@ -180,7 +180,8 @@ extension ArtworkImportReviewViewController: NSTableViewDelegate {
             return imageView
 
         case "match":
-            let label = NSTextField(labelWithString: "\(match.game.displayName)  \u{2190}  \(match.fileURL.lastPathComponent)")
+            let warning = match.warning.map { " — " + $0 } ?? ""
+            let label = NSTextField(labelWithString: "\(match.game.displayName) · \(match.slotName.capitalized)  \u{2190}  \(match.fileURL.lastPathComponent)\(warning)")
             label.lineBreakMode = .byTruncatingMiddle
             return label
 

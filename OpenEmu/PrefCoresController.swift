@@ -310,6 +310,14 @@ final class PrefCoresController: NSViewController {
             let retroArchForSystem = allRetroArch.filter { raCore in
                 guard raCore.systemIDs.contains(sysID) else { return false }
 
+                // The bundled Azahar is the supported 3DS core. Do not show
+                // the same engine again as an unsupported RetroArch option.
+                if sysID == "openemu.system.3ds",
+                   value.cores.contains(where: { $0.name.localizedCaseInsensitiveContains("azahar") }),
+                   raCore.coreName.localizedCaseInsensitiveContains("azahar") {
+                    return false
+                }
+
                 // Neo Geo has the bundled FBNeo and Geolith cores. Do not list
                 // generic RetroArch alternatives here; they appear as duplicate
                 // FinalBurn Neo / Geolith entries in Preferences.
@@ -401,6 +409,7 @@ final class PrefCoresController: NSViewController {
         // OpenEmu models Game Boy and Game Boy Color as one system (openemu.system.gb);
         // Gambatte handles both. Make the dual coverage explicit in the UI.
         if sysID == "openemu.system.gb" { return "Game Boy / Game Boy Color" }
+        if sysID == "openemu.system.3ds" { return "3DS" }
         guard fallback == sysID else { return fallback }
         let last = sysID.components(separatedBy: ".").last ?? sysID
         return last
@@ -555,7 +564,10 @@ extension PrefCoresController: NSTableViewDelegate {
             if let core = entry.activeCore {
                 let cur = core.version.isEmpty ? "—" : core.version
                 let lat = core.appcastItem?.version ?? cur
-                cell.textField?.stringValue = "Ver: \(cur)\nLat: \(lat)"
+                let isAzahar = core.bundleIdentifier.caseInsensitiveCompare("org.openemu.Azahar") == .orderedSame
+                cell.textField?.stringValue = isAzahar && lat == cur
+                    ? "Ver: \(cur)"
+                    : "Ver: \(cur)\nLat: \(lat)"
             } else if entry.activeRetroArchCore != nil {
                 cell.textField?.stringValue = "RetroArch"
             } else {
@@ -736,6 +748,7 @@ extension PrefCoresController {
         "nintendo_64":           ["openemu.system.n64"],
         "nds":                   ["openemu.system.nds"],  // OE uses "nds", not "ds"
         "nintendo_ds":           ["openemu.system.nds"],
+        "3ds":                   ["openemu.system.3ds"],
         "gamecube":              ["openemu.system.gc", "openemu.system.wii"],  // Dolphin handles both
         "wii":                   ["openemu.system.wii"],
         "virtual_boy":           ["openemu.system.vb"],
@@ -805,7 +818,7 @@ extension PrefCoresController {
 
     private func cleanRetroArchDisplayName(_ name: String, systemIDs: [String]) -> String {
         guard systemIDs.contains("openemu.system.arcade") else {
-            return "\\(name) (RetroArch)"
+            return "\(name) (RetroArch)"
         }
 
         let normalized = name.lowercased()

@@ -30,6 +30,10 @@ struct ScreenScraperResult {
     var gameTitle: String?
     var boxImageURL: URL?
     var gameDescription: String?
+    var heroImageURL: URL?
+    var logoImageURL: URL?
+    var iconImageURLs = [URL]()
+    var iconImageURL: URL? { iconImageURLs.first }
 }
 
 enum ScreenScraperFetchError: Error, Equatable {
@@ -115,6 +119,7 @@ final class ScreenScraperClient {
         "openemu.system.gb":            9,   // Game Boy — .gbc routes to 10 via resolveSystemID
         "openemu.system.gba":          12,
         "openemu.system.nds":          15,
+        "openemu.system.3ds":          17,   // Nintendo 3DS
         "openemu.system.vb":           11,   // Virtual Boy
 
         // Sony

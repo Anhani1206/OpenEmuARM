@@ -30,14 +30,26 @@
 		<dict>
 			<key>OEGameCoreHasGlitches</key>
 			<true/>
+			<key>OEGameCoreSupportsCheatCode</key>
+			<true/>
+			<key>OEGameCoreSupportsCheatSearch</key>
+			<true/>
 			<key>OEGameCoreSupportsRetroAchievements</key>
+			<true/>
+			<key>OEGameCoreSupportsDisplayModeChange</key>
 			<true/>
 		</dict>
 		<key>openemu.system.wii</key>
 		<dict>
 			<key>OEGameCoreHasGlitches</key>
 			<true/>
+			<key>OEGameCoreSupportsCheatCode</key>
+			<true/>
+			<key>OEGameCoreSupportsCheatSearch</key>
+			<true/>
 			<key>OEGameCoreSupportsRetroAchievements</key>
+			<true/>
+			<key>OEGameCoreSupportsDisplayModeChange</key>
 			<true/>
 		</dict>
 	</dict>
@@ -53,6 +65,6 @@
 	<key>SUEnableAutomaticChecks</key>
 	<true/>
 	<key>SUFeedURL</key>
-	<string>https://raw.githubusercontent.com/nickybmon/OpenEmu-Silicon/main/Appcasts/dolphin.xml</string>
+	<string>https://raw.githubusercontent.com/OpenEmu-Silicon/OpenEmu-Silicon/main/Appcasts/dolphin.xml</string>
 </dict>
 </plist>

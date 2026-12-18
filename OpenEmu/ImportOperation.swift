@@ -85,6 +85,11 @@ final class ImportOperation: Operation, NSCopying, @unchecked Sendable {
     
     var error: Error?
     var exitStatus: ExitStatus = .none
+    private var shouldReplaceExistingROM = false
+
+    func prepareForReplacement() {
+        shouldReplaceExistingROM = true
+    }
     
     var completionHandler: ImportItemCompletionBlock?
     var importer: ROMImporter!
@@ -99,7 +104,6 @@ final class ImportOperation: Operation, NSCopying, @unchecked Sendable {
     private var md5Hash: String?
     
     private var rom: OEDBRom?
-    private var replaceExistingROM = false
     
     private var _shouldExit = false
     private var shouldExit: Bool {
@@ -124,11 +128,11 @@ final class ImportOperation: Operation, NSCopying, @unchecked Sendable {
         
         op.exitStatus = .none
         op.error = nil
+        op.shouldReplaceExistingROM = shouldReplaceExistingROM
         
         op.exploreArchives = exploreArchives
         op.collectionID = collectionID
         op.rom = rom
-        op.replaceExistingROM = replaceExistingROM
         
         op.systemIdentifiers = systemIdentifiers
         op.completionHandler = completionHandler
@@ -210,9 +214,9 @@ final class ImportOperation: Operation, NSCopying, @unchecked Sendable {
             return nil
         }
 
-        // For multi-disc .cue/.ccd inputs whose siblings live in the same folder, auto-create
-        // an .m3u and import that instead, so the whole multi-disc set lands in one library
-        // entry / subfolder. See `tryMultiDiscM3UAutoCreate(at:)` for the full rationale.
+        // For a disc of a multi-disc set (.cue/.ccd/.chd/.gdi) whose siblings live in the same folder
+        // and whose system loads playlists, auto-create an .m3u and import that instead, so the whole
+        // set lands in one library entry / subfolder. See `tryMultiDiscM3UAutoCreate(at:)`.
         let importURL = Self.tryMultiDiscM3UAutoCreate(at: url) ?? url
 
         self.init(url: importURL, sourceURL: url)
@@ -365,8 +369,6 @@ final class ImportOperation: Operation, NSCopying, @unchecked Sendable {
 
         // Ignore unsupported file extensions
         var validExtensions = OESystemPlugin.supportedTypeExtensions
-        // Neo Geo cartridge images are single-file .neo ROMs handled by Geolith.
-        validExtensions.insert("neo")
 
         // Hack fix for #2031
         // TODO: Build set for extensions from all BIOS file types?
@@ -400,12 +402,14 @@ final class ImportOperation: Operation, NSCopying, @unchecked Sendable {
     // filename-based ("(Disc 1)", "[CD2]", etc.) so it works for any disc-based system without
     // needing per-game serial knowledge in the importer. Mednafen requires .m3u for multi-disc
     // PSX games to keep saves and disc-swap state coherent (#294); doing this at import time
-    // (rather than at launch) ensures the m3u and its referenced .cue/.bin files end up in a
-    // single library subfolder via OEM3UFile.copyToURL: instead of being split into per-disc
-    // subfolders by performImportStepOrganize.
-    private static func tryMultiDiscM3UAutoCreate(at url: URL) -> URL? {
+    // (rather than at launch) ensures the m3u and its referenced .cue/.bin (or .chd) files end up
+    // in a single library subfolder via OEM3UFile.copyToURL: instead of being split into per-disc
+    // subfolders by performImportStepOrganize. Only discs of the same format are grouped (CUE and
+    // CCD count as one), so a CUE/BIN set and a CHD or GDI set of one game in the same folder stay apart.
+    static func tryMultiDiscM3UAutoCreate(at url: URL) -> URL? {
         let pathExtension = url.pathExtension.lowercased()
-        guard pathExtension == "cue" || pathExtension == "ccd" else {
+        let sameFormat: Set<String> = pathExtension == "cue" || pathExtension == "ccd" ? ["cue", "ccd"] : [pathExtension]
+        guard ["cue", "ccd", "chd", "gdi"].contains(pathExtension) else {
             return nil
         }
 
@@ -438,7 +442,7 @@ final class ImportOperation: Operation, NSCopying, @unchecked Sendable {
         var discFiles: [(disc: Int, name: String)] = []
         for fileURL in folderContents {
             let ext = fileURL.pathExtension.lowercased()
-            guard ext == "cue" || ext == "ccd" else { continue }
+            guard sameFormat.contains(ext) else { continue }
             let candidate = (fileURL.lastPathComponent as NSString).deletingPathExtension
             let candidateRange = NSRange(location: 0, length: (candidate as NSString).length)
             guard let candidateMatch = regex.firstMatch(in: candidate, options: [], range: candidateRange) else { continue }
@@ -457,12 +461,27 @@ final class ImportOperation: Operation, NSCopying, @unchecked Sendable {
             return nil // single disc, or siblings missing — fall back to single-disc import
         }
 
+        // Only a system that loads playlists can take one. A set whose system does not list m3u
+        // (Sega CD, PSP) is imported disc by disc; redirecting it would leave an .m3u no system accepts.
+        guard Self.systemsClaimingDiscLoadPlaylists(at: url) else {
+            DLog("Multi-disc set at \(url.path) belongs to a system without .m3u support; importing the disc alone")
+            return nil
+        }
+
         discFiles.sort { $0.disc < $1.disc }
 
-        let m3uURL = folderURL.appendingPathComponent("\(strippedBaseName).m3u", isDirectory: false)
-
-        // Reuse a pre-existing .m3u so re-imports are idempotent and dedupe via hash.
+        // Reuse a pre-existing .m3u so re-imports are idempotent and dedupe via hash, but only one
+        // that lists this disc: "Game.m3u" may belong to the game's other format in the same folder,
+        // in which case this set gets "Game (CHD).m3u" (or "(CUE)", "(CCD)").
+        var m3uURL = folderURL.appendingPathComponent("\(strippedBaseName).m3u", isDirectory: false)
+        if fileManager.fileExists(atPath: m3uURL.path) && !Self.m3u(at: m3uURL, lists: url.lastPathComponent) {
+            m3uURL = folderURL.appendingPathComponent("\(strippedBaseName) (\(pathExtension.uppercased())).m3u", isDirectory: false)
+        }
         if fileManager.fileExists(atPath: m3uURL.path) {
+            guard Self.m3u(at: m3uURL, lists: url.lastPathComponent) else {
+                DLog("Multi-disc .m3u \(m3uURL.path) exists but does not list \(url.lastPathComponent); importing the disc alone")
+                return nil
+            }
             DLog("Multi-disc .m3u already exists, reusing: \(m3uURL.path)")
             return m3uURL
         }
@@ -479,6 +498,39 @@ final class ImportOperation: Operation, NSCopying, @unchecked Sendable {
         return m3uURL
     }
 
+    // Whether the system that would claim the disc at `url` loads .m3u playlists. The system is picked
+    // the way OEDBSystem.systems(for:) picks it: the first plugin sure of the disc, otherwise every
+    // plugin that might take it (all of which must then load playlists).
+    private static func systemsClaimingDiscLoadPlaylists(at url: URL) -> Bool {
+        guard let file = try? OEFile(url: url) else { return false }
+
+        var uncertainControllers: [OESystemController] = []
+        for plugin in OESystemPlugin.allPlugins {
+            guard let controller = plugin.controller,
+                  controller.canHandleFileExtension(file.fileExtension)
+            else { continue }
+
+            switch controller.canHandle(file) {
+            case .yes:
+                return controller.canHandleFileExtension("m3u")
+            case .uncertain:
+                uncertainControllers.append(controller)
+            default:
+                break
+            }
+        }
+        return !uncertainControllers.isEmpty && uncertainControllers.allSatisfy { $0.canHandleFileExtension("m3u") }
+    }
+
+    // Whether the .m3u at `m3uURL` lists a disc file named `fileName` (compared by file name).
+    private static func m3u(at m3uURL: URL, lists fileName: String) -> Bool {
+        guard let content = try? String(contentsOf: m3uURL, encoding: .utf8) else { return false }
+        return content.components(separatedBy: .newlines).contains { line in
+            let entry = line.trimmingCharacters(in: .whitespaces)
+            return !entry.hasPrefix("#") && (entry as NSString).lastPathComponent.caseInsensitiveCompare(fileName) == .orderedSame
+        }
+    }
+
     // MARK: -
     
     override func main() {
@@ -487,6 +539,9 @@ final class ImportOperation: Operation, NSCopying, @unchecked Sendable {
                 if shouldExit { return }
                 
                 performImportStepCheckDirectory()
+                if shouldExit { return }
+                
+                performImportStepCheckPugsyCheatFile()
                 if shouldExit { return }
                 
                 performImportStepCheckArchiveFile()
@@ -580,6 +635,15 @@ final class ImportOperation: Operation, NSCopying, @unchecked Sendable {
         }
     }
     
+    /// Recognize a dropped Pugsy MAME cheat archive by filename and import it, before the archive
+    /// step below tries to explore it as an Arcade ROM archive. Recognized files never become games.
+    private func performImportStepCheckPugsyCheatFile() {
+        if PugsyCheatFile.checkIfPugsyCheatFileAndImport(at: url) {
+            DLog("File is Pugsy's MAME cheat archive at \(url)")
+            exit(with: .none, error: nil)
+        }
+    }
+    
     private func shouldDisallowArchive(_ archive: XADArchive) -> Bool {
         let context = importer.context!
         let enabledSystems = OEDBSystem.enabledSystems(in: context)
@@ -589,7 +653,7 @@ final class ImportOperation: Operation, NSCopying, @unchecked Sendable {
         
         // Get extensions from all enabled systems.
         for system in enabledSystems {
-            // Ignore Arcade file extensions (zip, 7z, chd).
+            // Ignore Arcade file extensions (zip, 7z, bin, rom).
             if system.systemIdentifier == "openemu.system.arcade" {
                 continue
             }
@@ -645,31 +709,22 @@ final class ImportOperation: Operation, NSCopying, @unchecked Sendable {
             return
         }
         
-        // Ignore directory entries and metadata files when deciding whether an
-        // archive contains multiple ROMs. ZIP files created by macOS often
-        // contain an extra folder or __MACOSX entry beside the actual ROM.
-        let playableEntries = (0 ..< archive.numberOfEntries()).filter { index in
-            guard !archive.entryIsDirectory(index),
-                  !archive.entryIsEncrypted(index),
-                  !archive.entryIsArchive(index),
-                  !(archive.entryHasSize(index) && archive.size(ofEntry: index) == 0)
-            else { return false }
-
-            let name = (archive.name(ofEntry: index) as? String ?? "")
-            let filename = (name as NSString).lastPathComponent
-            return !filename.isEmpty && !filename.hasPrefix(".") && filename != "__MACOSX"
-        }
-
-        // Disable multi-ROM archives, but allow a single ROM wrapped with
-        // harmless directory/metadata entries to be extracted and detected by
-        // its real extension (for example, a Master System .sms inside .zip).
-        if playableEntries.count > 1 {
+        // disable multi-rom archives
+        if archive.numberOfEntries() > 1 {
             // Check if archive contains known extensions, otherwise is assumed Arcade.
             isDisallowedArchiveWithMultipleFiles = shouldDisallowArchive(archive)
             return
         }
-
-        for i in playableEntries {
+        
+        for i in  0 ..< archive.numberOfEntries() {
+            if archive.entryHasSize(i) && archive.size(ofEntry: i) == 0 ||
+               archive.entryIsEncrypted(i) ||
+               archive.entryIsDirectory(i) ||
+               archive.entryIsArchive(i)
+            {
+                DLog("Entry \(i) is either empty, or a directory or encrypted or iteself an archive")
+                continue
+            }
             
             let folder = ArchiveHelper.temporaryDirectoryForDecompressionOfFile(at: url)
             var extractionDst = folder.appendingPathComponent(archive.name(ofEntry: i))
@@ -779,29 +834,11 @@ final class ImportOperation: Operation, NSCopying, @unchecked Sendable {
         return digest.map { String(format: "%02x", $0) }.joined()
     }
     
-    func prepareForReplacement() {
-        replaceExistingROM = true
-        md5Hash = nil
-        error = nil
-        exitStatus = .none
-        isChecked = false
-        file = nil
-        extractedFileURL = nil
-        archiveFileIndex = NSNotFound
-        _shouldExit = false
-    }
-
     private func performImportStepCheckHash() {
         DLog("")
         var error: Error
         let md5 = md5Hash!
         let context = importer.context!
-
-        if replaceExistingROM, let existingROM = rom {
-            context.delete(existingROM)
-            rom = nil
-            replaceExistingROM = false
-        }
         
         var rom: OEDBRom?
         
@@ -841,7 +878,7 @@ final class ImportOperation: Operation, NSCopying, @unchecked Sendable {
                 }
                 self.rom = nil
                 // fall through: let import proceed normally
-            } else {
+            } else if !shouldReplaceExistingROM {
                 error = NSError(domain: OEImportErrorDomainFatal, code: OEImportErrorCode.alreadyInDatabase.rawValue)
                 exit(with: .errorFatal, error: error)
             }
@@ -1047,6 +1084,15 @@ final class ImportOperation: Operation, NSCopying, @unchecked Sendable {
                 exit(with: .errorFatal, error: error)
                 return
             }
+
+            if system.systemIdentifier == "openemu.system.snes" {
+                Self.copyMSU1Sidecars(
+                    beside: url,
+                    to: romURL,
+                    sourceBaseName: baseName,
+                    destinationBaseName: (romURL.lastPathComponent as NSString).deletingPathExtension
+                )
+            }
             
             // Lock original file again
             if romFileLocked {
@@ -1061,6 +1107,50 @@ final class ImportOperation: Operation, NSCopying, @unchecked Sendable {
         }
     }
     
+    /// Keep MSU-1 data files beside SNES ROMs when copying the ROM into the library.
+    /// Both SNES cores resolve the .msu and numbered .pcm tracks from the ROM's directory.
+    private static func copyMSU1Sidecars(
+        beside romURL: URL,
+        to destinationROMURL: URL,
+        sourceBaseName: String,
+        destinationBaseName: String
+    ) {
+        let fileManager = FileManager.default
+        let sourceDirectory = romURL.deletingLastPathComponent()
+        guard let files = try? fileManager.contentsOfDirectory(
+            at: sourceDirectory,
+            includingPropertiesForKeys: [.isRegularFileKey],
+            options: [.skipsHiddenFiles]
+        ) else {
+            return
+        }
+
+        for file in files {
+            let fileName = file.lastPathComponent
+            let sidecarSuffix: String
+            if fileName.caseInsensitiveCompare("\(sourceBaseName).msu") == .orderedSame {
+                sidecarSuffix = ".msu"
+            } else {
+                let prefix = "\(sourceBaseName)-"
+                guard fileName.hasPrefix(prefix), file.pathExtension.caseInsensitiveCompare("pcm") == .orderedSame else {
+                    continue
+                }
+                let trackNumber = (fileName as NSString).deletingPathExtension.dropFirst(prefix.count)
+                guard !trackNumber.isEmpty, trackNumber.allSatisfy(\.isNumber) else { continue }
+                sidecarSuffix = String(fileName.dropFirst(sourceBaseName.count))
+            }
+
+            let destination = destinationROMURL.deletingLastPathComponent()
+                .appendingPathComponent(destinationBaseName + sidecarSuffix, isDirectory: false)
+            guard !fileManager.fileExists(atPath: destination.path) else { continue }
+            do {
+                try fileManager.copyItem(at: file, to: destination)
+            } catch {
+                DLog("Could not copy MSU-1 companion file \(file.lastPathComponent): \(error)")
+            }
+        }
+    }
+
     private func performImportStepCreateCoreDataObjects() {
         DLog("")
         

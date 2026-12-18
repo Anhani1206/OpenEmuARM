@@ -8,6 +8,9 @@ RC_BEGIN_C_DECLS
 
 /* hash.c */
 
+/* Test helper for restoring the default file reader after an override. */
+void rc_hash_reset_filereader(void);
+
 void* rc_file_open(const rc_hash_iterator_t* iterator, const char* path);
 void rc_file_seek(const rc_hash_iterator_t* iterator, void* file_handle, int64_t offset, int origin);
 int64_t rc_file_tell(const rc_hash_iterator_t* iterator, void* file_handle);
@@ -74,6 +77,7 @@ int rc_hash_buffered_file(char hash[33], uint32_t console_id, const rc_hash_iter
   int rc_hash_lynx(char hash[33], const rc_hash_iterator_t* iterator);
   int rc_hash_nes(char hash[33], const rc_hash_iterator_t* iterator);
   int rc_hash_n64(char hash[33], const rc_hash_iterator_t* iterator);
+  int rc_hash_neogeo_cart(char hash[33], const rc_hash_iterator_t* iterator);
   int rc_hash_nintendo_ds(char hash[33], const rc_hash_iterator_t* iterator);
   int rc_hash_pce(char hash[33], const rc_hash_iterator_t* iterator);
   int rc_hash_scv(char hash[33], const rc_hash_iterator_t* iterator);

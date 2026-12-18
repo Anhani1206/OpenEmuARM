@@ -1,0 +1,13 @@
+display_name = "Nintendo 3DS (Azahar)"
+corename = "Azahar"
+systemid = "3ds"
+systemname = "Nintendo 3DS"
+manufacturer = "Nintendo"
+categories = "Emulator"
+authors = "Azahar Emulator Project"
+license = "GPLv2"
+permissions = "dynarmic_jit"
+supported_extensions = "3ds|3dsx|cci|cxi|cia|app|elf"
+hw_render = true
+supports_no_game = false
+notes = "Requires a legally dumped Nintendo 3DS NAND/system archive and AES keys."

@@ -61,7 +61,7 @@
 #define RETRO_ENVIRONMENT_SET_ROTATION 1
 #endif
 
-NSString * const OELibretroBridgeVersion = @"22";
+NSString * const OELibretroBridgeVersion = @"24";
 
 
 @interface OELibretroCoreTranslator () <OELibretroInputReceiver>
@@ -99,6 +99,12 @@ NSString * const OELibretroBridgeVersion = @"22";
 // the dictionary entry's. -[NSString UTF8String] is autorelease-pool scoped
 // and would race with the core caching the pointer across calls.
 @property (nonatomic, strong) NSMutableDictionary<NSString *, NSData *> *declaredOptionDefaults;
+// Values changed through OpenEmu's Display Modes menu. Keep replaced values
+// alive because libretro cores may retain pointers returned by GET_VARIABLE.
+@property (nonatomic, strong) NSMutableDictionary<NSString *, NSData *> *displayModeVariableOverrides;
+@property (nonatomic, strong) NSMutableArray<NSData *> *retiredDisplayModeVariableValues;
+@property (nonatomic, strong) NSMutableDictionary<NSString *, id> *displayModeOptions;
+@property (nonatomic, assign) BOOL displayModeVariablesUpdated;
 @end
 
 // C-string copies of the directory paths — allocated via strdup() in init,
@@ -255,6 +261,11 @@ typedef struct {
     // (NDS: top screen 0..191, touch screen 192..383).
     BOOL hasNDSTouchScreen;
 
+    // If YES, pointer coordinates are normalized against the current core
+    // framebuffer geometry. Azahar changes that geometry with its display
+    // layout and resolution options.
+    BOOL pointerUsesFrameGeometry;
+
     // Per-system core variable overrides. The host returns these before
     // falling back to the core's own declared defaults.
     const OELibretroVariableDefault *variableDefaults;
@@ -334,6 +345,16 @@ static const OELibretroVariableDefault kNDSVariableDefaults[] = {
     { "desmume_jit_trust_unit",    "enabled" },
 };
 
+static const OELibretroVariableDefault k3DSVariableDefaults[] = {
+    // The current OpenEmu libretro host does not expose Azahar's Vulkan
+    // negotiation interface, and macOS OpenGL does not provide the 4.3 profile
+    // requested by Azahar. Software rendering is the compatible fallback.
+    { "citra_graphics_api",        "Software" },
+};
+
+static NSString * const OE3DSLayoutPreferenceKey = @"openemu.3ds.layout";
+static NSString * const OE3DSResolutionPreferenceKey = @"citra_resolution_factor";
+
 // Flycast uses both "reicast_" (legacy) and "flycast_" key prefixes.
 static const OELibretroVariableDefault kDCVariableDefaults[] = {
     { "reicast_hle_bios",              "disabled" },
@@ -397,6 +418,13 @@ static OELibretroSystemPolicy OELibretroSystemPolicyForSystemID(NSString *system
             .variableDefaultCount = ARRAY_COUNT(kPSPVariableDefaults),
             .buttonMap            = kPSPButtonMap,
             .buttonMapCount       = ARRAY_COUNT(kPSPButtonMap),
+        };
+    }
+    if ([systemID containsString:@"3ds"]) {
+        return (OELibretroSystemPolicy){
+            .pointerUsesFrameGeometry = YES,
+            .variableDefaults     = k3DSVariableDefaults,
+            .variableDefaultCount = ARRAY_COUNT(k3DSVariableDefaults),
         };
     }
     if ([systemID containsString:@"nds"]) {
@@ -681,6 +709,15 @@ static bool libretro_environment_cb(unsigned cmd, void *data) {
         case RETRO_ENVIRONMENT_SET_CORE_OPTIONS_UPDATE_DISPLAY_CALLBACK:
             // Acknowledge but don't wire — we have no options UI to refresh.
             return true;
+        case RETRO_ENVIRONMENT_SET_MESSAGE:
+            if (data) {
+                const struct retro_message *message = (const struct retro_message *)data;
+                if (message->msg != NULL) {
+                    NSLog(@"[OELibretro] Core message: %s", message->msg);
+                }
+                return true;
+            }
+            return false;
         case RETRO_ENVIRONMENT_SET_PIXEL_FORMAT:
             if (data && _current) {
                 enum retro_pixel_format format = *(enum retro_pixel_format *)data;
@@ -819,6 +856,20 @@ static bool libretro_environment_cb(unsigned cmd, void *data) {
             if (data && _current) {
                 struct retro_variable *var = (struct retro_variable *)data;
 
+                // Display Modes can change these values while Azahar is
+                // running. Keep this lookup ahead of fixed system defaults
+                // and the core's startup defaults.
+                NSData *displayModeValue = nil;
+                @synchronized (_current) {
+                    displayModeValue = var->key
+                        ? _current.displayModeVariableOverrides[[NSString stringWithUTF8String:var->key]]
+                        : nil;
+                }
+                if (displayModeValue) {
+                    var->value = (const char *)displayModeValue.bytes;
+                    return true;
+                }
+
                 // Per-system variable overrides — looked up from the policy table
                 // set once in -loadFileAtPath:. To add overrides for a new system,
                 // add a static table and extend OELibretroSystemPolicyForSystemID().
@@ -881,7 +932,14 @@ static bool libretro_environment_cb(unsigned cmd, void *data) {
             }
             return true;
         case RETRO_ENVIRONMENT_GET_VARIABLE_UPDATE:
-            if (data) *(bool *)data = false;
+            if (data && _current) {
+                @synchronized (_current) {
+                    *(bool *)data = _current.displayModeVariablesUpdated;
+                    _current.displayModeVariablesUpdated = NO;
+                }
+            } else if (data) {
+                *(bool *)data = false;
+            }
             return true;
         case RETRO_ENVIRONMENT_SET_KEYBOARD_CALLBACK:
             if (data && _current) {
@@ -1175,12 +1233,15 @@ static void OEVideoCopyRotated(const uint8_t *src, uint32_t *dst, unsigned width
 
 static void libretro_video_refresh_cb(const void *data, unsigned width, unsigned height, size_t pitch) {
     if (data && _current) {
-        if (width != _current->_lastWidth || height != _current->_lastHeight) {
+        os_unfair_lock_lock(&_current->_avInfoLock);
+        BOOL dimensionsChanged = width != _current->_lastWidth || height != _current->_lastHeight;
+        _current->_lastWidth = width;
+        _current->_lastHeight = height;
+        os_unfair_lock_unlock(&_current->_avInfoLock);
+        if (dimensionsChanged) {
 #if DEBUG
             NSLog(@"[OELibretro] Resolution change detected: %ux%u (Pitch: %zu)", width, height, pitch);
 #endif
-            _current->_lastWidth = width;
-            _current->_lastHeight = height;
         }
 
         // Handle Hardware Render Presentation
@@ -1301,6 +1362,26 @@ static int16_t libretro_input_state_cb(unsigned port, unsigned device, unsigned 
             }
             return 0;
         case RETRO_DEVICE_POINTER:
+            if (_current->_policy.pointerUsesFrameGeometry &&
+                (id == RETRO_DEVICE_ID_POINTER_X || id == RETRO_DEVICE_ID_POINTER_Y)) {
+                int frameWidth = 0;
+                int frameHeight = 0;
+                os_unfair_lock_lock(&_current->_avInfoLock);
+                frameWidth = (int)_current->_avInfo.geometry.base_width;
+                frameHeight = (int)_current->_avInfo.geometry.base_height;
+                os_unfair_lock_unlock(&_current->_avInfoLock);
+
+                if (frameWidth <= 0 || frameHeight <= 0) return 0;
+
+                int coordinate = id == RETRO_DEVICE_ID_POINTER_X
+                    ? [_current touchX]
+                    : [_current touchY];
+                int extent = id == RETRO_DEVICE_ID_POINTER_X ? frameWidth : frameHeight;
+                float normalized = (float)coordinate / (float)extent;
+                if (normalized < 0.0f) normalized = 0.0f;
+                if (normalized > 1.0f) normalized = 1.0f;
+                return (int16_t)(normalized * 65535.0f - 32768.0f);
+            }
             if (id == RETRO_DEVICE_ID_POINTER_X) {
                 // Generic pointer X: full surface (0..screen width) → Libretro range
                 return (int16_t)(([_current touchX] / 256.0) * 65535 - 32768);
@@ -1353,6 +1434,8 @@ static void* bridge_dlsym(void *handle, const char *symbol) {
         _isBufferSizeLocked = NO;
         _clearFramesRemaining = 20;
         _retroPixelFormat = RETRO_PIXEL_FORMAT_0RGB1555; // Libretro spec default
+        self.displayModeVariableOverrides = [NSMutableDictionary dictionary];
+        self.retiredDisplayModeVariableValues = [NSMutableArray array];
 
         // Retain NSString path objects and create strdup'd C-string copies.
         // The C-strings are what we hand to libretro cores via the environment
@@ -1400,6 +1483,107 @@ static void* bridge_dlsym(void *handle, const char *symbol) {
 }
 
 #pragma mark - OEGameCore Overrides
+
+- (void)prepare3DSDisplayModeOptions
+{
+    @synchronized (self) {
+        if (!self.displayModeOptions) {
+            self.displayModeOptions = [self.displayModeInfo mutableCopy] ?: [NSMutableDictionary dictionary];
+        }
+
+        if (!self.displayModeOptions[OE3DSLayoutPreferenceKey]) {
+            NSString *layout = self.displayModeOptions[@"citra_layout_option"];
+            NSString *screen = self.displayModeOptions[@"citra_swap_screen"];
+            if ([layout isEqualToString:@"single_screen"]) {
+                self.displayModeOptions[OE3DSLayoutPreferenceKey] = [screen isEqualToString:@"Bottom"] ? @"bottom_only" : @"top_only";
+            } else if ([layout isEqualToString:@"large_screen"]) {
+                self.displayModeOptions[OE3DSLayoutPreferenceKey] = @"large_screen";
+            } else if ([layout isEqualToString:@"side_by_side"]) {
+                self.displayModeOptions[OE3DSLayoutPreferenceKey] = @"side_by_side";
+            } else {
+                self.displayModeOptions[OE3DSLayoutPreferenceKey] = @"top_bottom";
+            }
+        }
+
+        NSString *layoutMode = self.displayModeOptions[OE3DSLayoutPreferenceKey];
+        NSString *coreLayout = @"default";
+        NSString *prominentScreen = @"Top";
+        if ([layoutMode isEqualToString:@"top_only"]) {
+            coreLayout = @"single_screen";
+        } else if ([layoutMode isEqualToString:@"bottom_only"]) {
+            coreLayout = @"single_screen";
+            prominentScreen = @"Bottom";
+        } else if ([layoutMode isEqualToString:@"large_screen"]) {
+            coreLayout = @"large_screen";
+        } else if ([layoutMode isEqualToString:@"side_by_side"]) {
+            coreLayout = @"side_by_side";
+        }
+
+        NSString *resolution = [self.displayModeOptions[OE3DSResolutionPreferenceKey] description] ?: @"1";
+        [self setDisplayModeVariable:coreLayout forKey:@"citra_layout_option"];
+        [self setDisplayModeVariable:prominentScreen forKey:@"citra_swap_screen"];
+        [self setDisplayModeVariable:resolution forKey:OE3DSResolutionPreferenceKey];
+    }
+}
+
+- (void)setDisplayModeVariable:(NSString *)value forKey:(NSString *)key
+{
+    const char *bytes = value.UTF8String;
+    if (!bytes) return;
+
+    NSData *data = [NSData dataWithBytes:bytes length:strlen(bytes) + 1];
+    NSData *previous = self.displayModeVariableOverrides[key];
+    if ([previous isEqualToData:data]) return;
+    if (previous) [self.retiredDisplayModeVariableValues addObject:previous];
+    self.displayModeVariableOverrides[key] = data;
+}
+
+- (NSArray<NSDictionary<NSString *, id> *> *)displayModes
+{
+    [self prepare3DSDisplayModeOptions];
+    if (![[self systemIdentifier] containsString:@"3ds"]) return nil;
+
+    @synchronized (self) {
+        NSString *layout = self.displayModeOptions[OE3DSLayoutPreferenceKey] ?: @"top_bottom";
+        NSString *resolution = [self.displayModeOptions[OE3DSResolutionPreferenceKey] description] ?: @"1";
+
+        NSArray *layoutItems = @[
+            OEDisplayMode_OptionWithStateValue(@"Top and Bottom", OE3DSLayoutPreferenceKey, @([layout isEqualToString:@"top_bottom"]), @"top_bottom"),
+            OEDisplayMode_OptionWithStateValue(@"Top Screen Only", OE3DSLayoutPreferenceKey, @([layout isEqualToString:@"top_only"]), @"top_only"),
+            OEDisplayMode_OptionWithStateValue(@"Touch Screen Only", OE3DSLayoutPreferenceKey, @([layout isEqualToString:@"bottom_only"]), @"bottom_only"),
+            OEDisplayMode_OptionWithStateValue(@"Large Screen, Small Screen", OE3DSLayoutPreferenceKey, @([layout isEqualToString:@"large_screen"]), @"large_screen"),
+            OEDisplayMode_OptionWithStateValue(@"Side by Side", OE3DSLayoutPreferenceKey, @([layout isEqualToString:@"side_by_side"]), @"side_by_side"),
+        ];
+        NSArray *resolutionItems = @[
+            OEDisplayMode_OptionWithStateValue(@"1×", OE3DSResolutionPreferenceKey, @([resolution isEqualToString:@"1"]), @"1"),
+            OEDisplayMode_OptionWithStateValue(@"2×", OE3DSResolutionPreferenceKey, @([resolution isEqualToString:@"2"]), @"2"),
+            OEDisplayMode_OptionWithStateValue(@"3×", OE3DSResolutionPreferenceKey, @([resolution isEqualToString:@"3"]), @"3"),
+            OEDisplayMode_OptionWithStateValue(@"4×", OE3DSResolutionPreferenceKey, @([resolution isEqualToString:@"4"]), @"4"),
+        ];
+        return @[
+            OEDisplayMode_Submenu(@"Screen Layout", layoutItems),
+            OEDisplayMode_Submenu(@"Resolution", resolutionItems),
+        ];
+    }
+}
+
+- (void)changeDisplayWithMode:(NSString *)displayMode
+{
+    if (![[self systemIdentifier] containsString:@"3ds"]) return;
+
+    NSString *key = nil;
+    id value = nil;
+    if (!OEDisplayModeListGetPrefKeyValueFromModeName(self.displayModes, displayMode, &key, &value) || !key || !value) {
+        return;
+    }
+
+    @synchronized (self) {
+        self.displayModeOptions[key] = value;
+        self.displayModeInfo = [self.displayModeOptions copy];
+        [self prepare3DSDisplayModeOptions];
+        self.displayModeVariablesUpdated = YES;
+    }
+}
 
 - (BOOL)loadFileAtPath:(NSString *)path error:(NSError **)error {
     _current = self;
@@ -1465,6 +1649,12 @@ static void* bridge_dlsym(void *handle, const char *symbol) {
     NSString *systemID = [self systemIdentifier];
     _policy = OELibretroSystemPolicyForSystemID(systemID);
     _isHW   = NO;  // Reset — core will re-request via SET_HW_RENDER if needed
+
+    self.displayModeVariableOverrides = [NSMutableDictionary dictionary];
+    self.retiredDisplayModeVariableValues = [NSMutableArray array];
+    self.displayModeVariablesUpdated = NO;
+    self.displayModeOptions = nil;
+    if ([systemID containsString:@"3ds"]) [self prepare3DSDisplayModeOptions];
 
     // Reset declared option defaults so a re-load doesn't carry stale entries
     // from a previous game/core into the new core's environment callbacks.
@@ -1766,7 +1956,9 @@ static void* bridge_dlsym(void *handle, const char *symbol) {
         width = height;
         height = tmp;
     }
-    // Always return from (0,0). OpenEmu's Metal renderer extracts the game from our Max-Canvas.
+    // Use the active geometry announced by SET_GEOMETRY. Azahar changes this
+    // whenever its display layout or resolution changes; the video callback's
+    // dimensions can still belong to the previous frame during that transition.
     return OEIntRectMake(0, 0, width, height);
 }
 
@@ -2161,12 +2353,12 @@ static unsigned OERetroKeyForMacVirtualKey(NSInteger keycode) {
     }
 }
 
-- (void)keyDown:(NSUInteger)keyCode {
-    [self didPressKey:(NSInteger)keyCode forPlayer:1];
+- (void)keyDown:(NSEvent *)event {
+    [self didPressKey:(NSInteger)event.keyCode forPlayer:1];
 }
 
-- (void)keyUp:(NSUInteger)keyCode {
-    [self didReleaseKey:(NSInteger)keyCode forPlayer:1];
+- (void)keyUp:(NSEvent *)event {
+    [self didReleaseKey:(NSInteger)event.keyCode forPlayer:1];
 }
 
 #pragma mark - Speed Control

@@ -36,6 +36,8 @@ final class PrefGameplayController: NSViewController {
     private var saturationLabel:  NSTextField?
     private var gammaSlider:      NSSlider?
     private var gammaLabel:       NSTextField?
+    private var volumeLabel:      NSTextField?
+    private var settingsGridView: NSGridView?
 
     // MARK: - Lifecycle
     
@@ -44,6 +46,8 @@ final class PrefGameplayController: NSViewController {
 
         loadShaderMenu()
         addSliders()
+        addRumbleSettings()
+        addCheatSettings()
 
         token = NotificationCenter.default.addObserver(forName: .shaderModelCustomShadersDidChange, object: nil, queue: .main) { [weak self] _ in
             guard let self = self else { return }
@@ -71,6 +75,7 @@ final class PrefGameplayController: NSViewController {
         var ancestor: NSView? = globalDefaultShaderSelection
         while let parent = ancestor?.superview, parent !== view { ancestor = parent }
         guard let gridView = ancestor as? NSGridView else { return }
+        settingsGridView = gridView
 
         // ── Build Saturation row ──────────────────────────────────────────
         let satLabel = NSTextField(labelWithString: "Saturation:")
@@ -108,10 +113,31 @@ final class PrefGameplayController: NSViewController {
         gamRow.spacing = 8
         gamRow.distribution = .fill
 
+        // ── Build Volume row ──────────────────────────────────────────────
+        // Same saved value the in-game volume slider reads and writes.
+        let vol = OEGameDocument.clampedVolume(UserDefaults.standard.float(forKey: OEGameVolumeKey))
+        let volTitle = NSTextField(labelWithString: "Volume:")
+        volTitle.font = .systemFont(ofSize: NSFont.systemFontSize)
+
+        let volSlider = NSSlider(value: Double(vol), minValue: 0, maxValue: 1,
+                                 target: self, action: #selector(volumeChanged(_:)))
+        volSlider.isContinuous = true
+        volSlider.setContentHuggingPriority(.defaultLow, for: .horizontal)
+
+        let volPct = NSTextField(labelWithString: String(format: "%.0f%%", vol * 100))
+        volPct.font = .monospacedDigitSystemFont(ofSize: NSFont.systemFontSize - 1, weight: .regular)
+        volPct.setContentHuggingPriority(.required, for: .horizontal)
+
+        let volRow = NSStackView(views: [volSlider, volPct])
+        volRow.orientation = .horizontal
+        volRow.spacing = 8
+        volRow.distribution = .fill
+
         // ── Insert rows above Shader ──────────────────────────────────────
         // Insert Gamma at 0 first, then Saturation at 0 → Saturation ends up on top.
         gridView.insertRow(at: 0, with: [gamLabel, gamRow])
         gridView.insertRow(at: 0, with: [satLabel, satRow])
+        gridView.insertRow(at: 0, with: [volTitle, volRow])
 
         // Center the grid horizontally within the (potentially wider) window.
         // Deactivate the XIB's fixed leading=30 and soft trailing>=30 constraints,
@@ -134,9 +160,106 @@ final class PrefGameplayController: NSViewController {
         saturationLabel  = satPct
         gammaSlider      = gamSlider
         gammaLabel       = gamPct
+        volumeLabel      = volPct
+    }
+
+    // MARK: - Cheat settings
+
+    private let cheatWorksCheckbox = NSButton(checkboxWithTitle: "Show and share cheat ratings (CheatWorks)", target: nil, action: nil)
+
+    private static let cheatWorksPrivacyURL = URL(string: "https://github.com/OpenEmu-Silicon/OpenEmu-Silicon/blob/main/docs/privacy-policy.md#cheatworks-community-cheat-ratings")!
+
+    /// Adds a "Cheats" row below the existing settings, with the CheatWorks on/off switch.
+    private func addCheatSettings() {
+        guard let gridView = settingsGridView else { return }
+
+        cheatWorksCheckbox.target = self
+        cheatWorksCheckbox.action = #selector(toggleCheatWorks(_:))
+        cheatWorksCheckbox.state = CheatWorksConfig.isEnabled ? .on : .off
+
+        let note = NSTextField(wrappingLabelWithString: "Ratings appear in Browse Online Cheats. When off, OpenEmu never contacts CheatWorks.")
+        note.font = .systemFont(ofSize: 11)
+        note.textColor = .secondaryLabelColor
+        note.preferredMaxLayoutWidth = 300
+
+        let privacyButton = NSButton(title: "What is shared?", target: self, action: #selector(openCheatWorksPrivacyDetails(_:)))
+        privacyButton.bezelStyle = .inline
+        privacyButton.controlSize = .small
+
+        let stack = NSStackView(views: [cheatWorksCheckbox, note, privacyButton])
+        stack.orientation = .vertical
+        stack.alignment = .leading
+        stack.spacing = 4
+
+        let label = NSTextField(labelWithString: "Cheats:")
+        label.font = .systemFont(ofSize: NSFont.systemFontSize)
+
+        let row = gridView.addRow(with: [label, stack])
+        // The pane's bottom margin is a weak constraint, so the last row supplies its own spacing.
+        row.bottomPadding = 20
+        row.cell(at: 0).yPlacement = .top
+    }
+
+    // MARK: - Rumble setting
+
+    private let rumbleCheckbox = NSButton(checkboxWithTitle: "Controller rumble", target: nil, action: nil)
+
+    /// Adds a "Controller:" row with the rumble on/off switch.
+    private func addRumbleSettings() {
+        guard let gridView = settingsGridView else { return }
+
+        rumbleCheckbox.target = self
+        rumbleCheckbox.action = #selector(toggleRumble(_:))
+        rumbleCheckbox.state = OERumbleSettings.isEnabled() ? .on : .off
+
+        let note = NSTextField(wrappingLabelWithString: "Vibrates a controller when the game asks it to. Needs a controller that can vibrate and a core that supports it.")
+        note.font = .systemFont(ofSize: 11)
+        note.textColor = .secondaryLabelColor
+        note.preferredMaxLayoutWidth = 300
+
+        let stack = NSStackView(views: [rumbleCheckbox, note])
+        stack.orientation = .vertical
+        stack.alignment = .leading
+        stack.spacing = 4
+
+        let label = NSTextField(labelWithString: "Controller:")
+        label.font = .systemFont(ofSize: NSFont.systemFontSize)
+
+        let row = gridView.addRow(with: [label, stack])
+        row.cell(at: 0).yPlacement = .top
+    }
+
+    @objc private func toggleRumble(_ sender: NSButton) {
+        OERumbleSettings.setEnabled(sender.state == .on)
+    }
+
+    @objc private func toggleCheatWorks(_ sender: NSButton) {
+        let enabled = sender.state == .on
+        CheatWorksConfig.isEnabled = enabled
+
+        // Turning it back on: share any ratings given while it was off.
+        if enabled {
+            Task.detached(priority: .utility) {
+                await CheatFeedbackService.shared.syncToCheatWorks()
+            }
+        }
+    }
+
+    @objc private func openCheatWorksPrivacyDetails(_ sender: Any?) {
+        NSWorkspace.shared.open(Self.cheatWorksPrivacyURL)
     }
 
     // MARK: - Slider actions
+
+    @objc private func volumeChanged(_ sender: NSSlider) {
+        let v = OEGameDocument.clampedVolume(sender.floatValue)
+        volumeLabel?.stringValue = String(format: "%.0f%%", v * 100)
+        UserDefaults.standard.set(v, forKey: OEGameVolumeKey)
+        
+        NSDocumentController.shared.documents.forEach {
+            ($0 as? OEGameDocument)?.savedVolumeDidChange()
+        }
+    }
 
     @objc private func saturationChanged(_ sender: NSSlider) {
         let v = OEGameDocument.clampedSaturation(sender.floatValue)

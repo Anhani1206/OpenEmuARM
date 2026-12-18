@@ -19,6 +19,10 @@
 
 RC_BEGIN_C_DECLS
 
+/* Internal helpers shared with the external client integration. */
+void rc_client_add_game_hash(rc_client_t* client, const char* hash, uint32_t game_id);
+void rc_client_load_unknown_game(rc_client_t* client, const char* tried_hashes);
+
 /*****************************************************************************\
 | Callbacks                                                                   |
 \*****************************************************************************/

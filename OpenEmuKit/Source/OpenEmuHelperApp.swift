@@ -35,6 +35,87 @@ extension OSLog {
     static let renderer = OSLog(subsystem: "org.openemu.OpenEmuKit", category: "renderer")
 }
 
+/// Acquires Metal drawables away from the core frame thread, which must never wait for the display.
+final class DrawableProvider<Drawable>: @unchecked Sendable {
+    private let lock = NSLock()
+    private let queue = DispatchQueue(label: "org.openemu.drawables", qos: .userInteractive)
+    private let makeDrawable: () -> Drawable?
+    private var drawable: Drawable?
+    private var fetching = false
+    private var stopped = false
+    private var generation: UInt = 0
+
+    init(makeDrawable: @escaping () -> Drawable?) {
+        self.makeDrawable = makeDrawable
+    }
+
+    func take() -> Drawable? {
+        guard lock.try() else { return nil }
+        defer { lock.unlock() }
+        guard !stopped else { return nil }
+        let result = drawable
+        drawable = nil
+        if !fetching {
+            fetching = true
+            let requestedGeneration = generation
+            queue.async { [self] in
+                lock.lock()
+                let shouldFetch = !stopped && generation == requestedGeneration
+                lock.unlock()
+                let next = shouldFetch ? autoreleasepool { makeDrawable() } : nil
+                lock.lock()
+                if !stopped && generation == requestedGeneration { drawable = next }
+                fetching = false
+                lock.unlock()
+            }
+        }
+        return result
+    }
+
+    func invalidate() {
+        lock.lock()
+        generation &+= 1
+        drawable = nil
+        lock.unlock()
+    }
+
+    func stop() {
+        lock.lock()
+        stopped = true
+        generation &+= 1
+        drawable = nil
+        lock.unlock()
+    }
+}
+
+/// Recreates a remote layer context at most three times if the window server never displays frames.
+final class PresentationWatchdog: @unchecked Sendable {
+    private let lock = NSLock()
+    private var presentsSinceShown = 0
+    private var attempts = 0
+    private static let presentLimit = 90
+    private static let maxAttempts = 3
+
+    func didPresent() {
+        lock.lock(); defer { lock.unlock() }
+        presentsSinceShown += 1
+    }
+
+    func didShow() {
+        lock.lock(); defer { lock.unlock() }
+        presentsSinceShown = 0
+        attempts = 0
+    }
+
+    func shouldRecover() -> Bool {
+        lock.lock(); defer { lock.unlock() }
+        guard presentsSinceShown >= Self.presentLimit, attempts < Self.maxAttempts else { return false }
+        attempts += 1
+        presentsSinceShown = 0
+        return true
+    }
+}
+
 @objc public class OpenEmuHelperApp: NSResponder, NSApplicationDelegate {
     @objc public var gameCoreOwner: OEGameCoreOwner!
     @objc public private(set) var gameCore: OEGameCore!
@@ -54,6 +135,10 @@ extension OSLog {
     // swiftlint:disable:next identifier_name
     var _surface: CoreVideoTexture!
     var flipVertically: Bool = false
+
+    private let emulationLifecycleLock = NSLock()
+    private var isEmulationStopping = false
+    private var pendingStopCompletionHandlers: [() -> Void] = []
     
     // OE stuff
     // swiftlint:disable:next identifier_name
@@ -79,6 +164,8 @@ extension OSLog {
     
     // swiftlint:disable:next identifier_name
     var _videoLayer: GameHelperMetalLayer!
+    private var _drawableProvider: DrawableProvider<CAMetalDrawable>?
+    private let _presentationWatchdog = PresentationWatchdog()
     // swiftlint:disable:next identifier_name
     var _filterChain: FilterChain!
     // swiftlint:disable:next identifier_name
@@ -132,6 +219,8 @@ extension OSLog {
     // Observer for achievement unlock notifications posted by the active core plugin.
     // swiftlint:disable:next identifier_name
     var _achievementObserver: Any?
+    // swiftlint:disable:next identifier_name
+    var _rumbleObserver: Any?
     // swiftlint:disable:next identifier_name
     var _raSessionObserver: Any?
     // swiftlint:disable:next identifier_name
@@ -209,6 +298,7 @@ extension OSLog {
         _videoLayer.isOpaque = true
         _videoLayer.framebufferOnly = true
         _videoLayer.displaySyncEnabled = true
+        _drawableProvider = DrawableProvider { [layer = _videoLayer!] in layer.nextDrawable() }
         
         let rendering = gameCore.gameCoreRendering
         switch rendering {
@@ -272,15 +362,16 @@ extension OSLog {
         _filterChain.setSourceRect(sourceRect, aspect: aspectSize)
     }
     
-    private func setupRemoteLayer() {
+    private func setupRemoteLayer(keepBounds: Bool = false) {
         CATransaction.begin()
         do {
             CATransaction.setDisableActions(true)
             defer { CATransaction.commit() }
             
-            // NOTE: If there's a good default bounds, use that.
-            _videoLayer.bounds = .init(x: 0, y: 0, width: Int(gameCore.bufferSize.width), height: Int(gameCore.bufferSize.height))
-            _filterChain.drawableSize = _videoLayer.drawableSize
+            if !keepBounds {
+                _videoLayer.bounds = .init(x: 0, y: 0, width: Int(gameCore.bufferSize.width), height: Int(gameCore.bufferSize.height))
+                _filterChain.drawableSize = _videoLayer.drawableSize
+            }
             
             let connectionID = CGSMainConnectionID()
             _gameVideoCAContext = CAContext(cgsConnection: connectionID, options: [kCAContextCIFilterBehavior: "ignore"])
@@ -367,6 +458,17 @@ extension OSLog {
                                                                                      comment: "Error when loading a ROM."),
                                         NSUnderlyingErrorKey: error,
                                        ])
+        }
+
+        _rumbleObserver = NotificationCenter.default.addObserver(
+            forName: Notification.Name("OEGameCoreRumble"), object: nil, queue: nil
+        ) { [weak self] note in
+            guard let owner = self?.gameCoreOwner,
+                  let info = note.userInfo,
+                  let player = (info["player"] as? NSNumber)?.uintValue,
+                  let strong = (info["strongMotor"] as? NSNumber)?.floatValue,
+                  let weak = (info["weakMotor"] as? NSNumber)?.floatValue else { return }
+            owner.setRumble?(player: player, strongMotor: strong, weakMotor: weak)
         }
 
         _achievementObserver = NotificationCenter.default.addObserver(
@@ -506,6 +608,7 @@ extension OSLog {
             defer { CATransaction.commit() }
             
             _videoLayer.bounds = rect
+            _drawableProvider?.invalidate()
             _filterChain.drawableSize = _videoLayer.drawableSize
         }
         
@@ -522,6 +625,7 @@ extension OSLog {
         defer { CATransaction.commit() }
         
         _videoLayer.contentsScale = newBackingScaleFactor
+        _drawableProvider?.invalidate()
         _filterChain.drawableSize = _videoLayer.drawableSize
     }
     
@@ -570,6 +674,9 @@ extension OSLog {
     }
     
     public func startEmulation(completionHandler handler: @escaping () -> Void) {
+        emulationLifecycleLock.lock()
+        isEmulationStopping = false
+        emulationLifecycleLock.unlock()
         gameCore.startEmulation(completionHandler: handler)
     }
     
@@ -578,12 +685,38 @@ extension OSLog {
     }
     
     public func stopEmulation(completionHandler handler: @escaping () -> Void) {
-        guard let gameCore = gameCore else { return }
+        emulationLifecycleLock.lock()
+        guard gameCore != nil else {
+            emulationLifecycleLock.unlock()
+            handler()
+            return
+        }
+        pendingStopCompletionHandlers.append(handler)
+
+        guard !isEmulationStopping else {
+            emulationLifecycleLock.unlock()
+            NSLog("[QuitTrace] Duplicate stopEmulation joined the pending shutdown")
+            return
+        }
+
+        isEmulationStopping = true
+        guard let gameCore = gameCore else {
+            let handlers = pendingStopCompletionHandlers
+            pendingStopCompletionHandlers.removeAll()
+            emulationLifecycleLock.unlock()
+            handlers.forEach { $0() }
+            return
+        }
+        emulationLifecycleLock.unlock()
 
         NSLog("[QuitTrace] Helper stopEmulation entered")
 
         stopRetroAchievementsIdleTimer()
 
+        if let observer = _rumbleObserver {
+            NotificationCenter.default.removeObserver(observer)
+            _rumbleObserver = nil
+        }
         if let observer = _achievementObserver {
             NotificationCenter.default.removeObserver(observer)
             _achievementObserver = nil
@@ -601,17 +734,24 @@ extension OSLog {
             _raUnrecognizedObserver = nil
         }
 
+        _drawableProvider?.stop()
+
         NSLog("[QuitTrace] Helper calling gameCore.stopEmulation")
         gameCore.stopEmulation {
             NSLog("[QuitTrace] Helper received gameCore.stopEmulation completion")
-            self._gameAudio.stopAudio()
+            self._gameAudio?.stopAudio()
             gameCore.renderDelegate = nil
             gameCore.audioDelegate = nil
             self.gameCoreOwner = nil
             self._gameAudio = nil
+
+            self.emulationLifecycleLock.lock()
             self.gameCore = nil
-            
-            handler()
+            let handlers = self.pendingStopCompletionHandlers
+            self.pendingStopCompletionHandlers.removeAll()
+            self.emulationLifecycleLock.unlock()
+
+            handlers.forEach { $0() }
         }
     }
 
@@ -755,6 +895,17 @@ extension OSLog {
     public func setHandleKeyboardEvents(_ handleKeyboardEvents: Bool) {
         _handleKeyboardEvents = handleKeyboardEvents
     }
+
+    public func injectKeyboardKey(usage: UInt, pressed: Bool) {
+        #if DEBUG
+        DispatchQueue.main.async {
+            // A script-started app is not active, so explicitly allow its input.
+            self._handleEvents = true
+            self._handleKeyboardEvents = true
+            OEDeviceManager.shared.sendKeyboardKey(withUsage: usage, pressed: pressed)
+        }
+        #endif
+    }
     
     public func systemBindingsDidSetEvent(_ event: OEHIDEvent, forBinding bindingDescription: OEBindingDescription, playerNumber: UInt) {
         DispatchQueue.main.async {
@@ -771,6 +922,13 @@ extension OSLog {
     // MARK: - OEGameCoreOwner image capture
     
     public func captureOutputImage(completionHandler block: @escaping (NSBitmapImageRep) -> Void) {
+        emulationLifecycleLock.lock()
+        guard !isEmulationStopping else {
+            emulationLifecycleLock.unlock()
+            block(_screenshot.blackBitmapImageRep())
+            return
+        }
+
         let gr      = _gameRenderer!
         let ss      = _screenshot!
         let chain   = _filterChain!
@@ -780,9 +938,17 @@ extension OSLog {
             let img    = NSBitmapImageRep(cgImage: imgRef)
             block(img)
         }
+        emulationLifecycleLock.unlock()
     }
     
     public func captureSourceImage(completionHandler block: @escaping (NSBitmapImageRep) -> Void) {
+        emulationLifecycleLock.lock()
+        guard !isEmulationStopping else {
+            emulationLifecycleLock.unlock()
+            block(_screenshot.blackBitmapImageRep())
+            return
+        }
+
         let gr      = _gameRenderer!
         let ss      = _screenshot!
         let flipped = flipVertically
@@ -791,6 +957,7 @@ extension OSLog {
             let img    = NSBitmapImageRep(cgImage: imgRef)
             block(img)
         }
+        emulationLifecycleLock.unlock()
     }
 }
 
@@ -936,7 +1103,7 @@ extension OSLog {
             }
             offscreenCB.commit()
             
-            guard let drawable = _videoLayer.nextDrawable() else { return }
+            guard let drawable = _drawableProvider?.take() else { return }
             
             let rpd = MTLRenderPassDescriptor()
             rpd.colorAttachments[0].clearColor = _clearColor
@@ -958,6 +1125,15 @@ extension OSLog {
             let inflight = _inflightSemaphore
             finalCB.addCompletedHandler { _ in
                 inflight.signal()
+            }
+
+            let watchdog = _presentationWatchdog
+            drawable.addPresentedHandler { drawable in
+                if drawable.presentedTime > 0 { watchdog.didShow() }
+            }
+            watchdog.didPresent()
+            if watchdog.shouldRecover() {
+                DispatchQueue.main.async { [weak self] in self?.setupRemoteLayer(keepBounds: true) }
             }
             
             if _adaptiveSyncEnabled {

@@ -78,6 +78,9 @@ public typealias OEContextID = UInt32
     /// Hosts may use this to display a diagnostic FPS overlay.
     @objc optional func gameCoreDidUpdateFramesPerSecond(_ framesPerSecond: Double)
 
+    /// Called when a running core requests controller vibration.
+    @objc optional func setRumble(player: UInt, strongMotor: Float, weakMotor: Float)
+
     /// Invoked by the helper process when an achievement is earned.
     ///
     /// Called on whatever thread the XPC message arrives on; implementations

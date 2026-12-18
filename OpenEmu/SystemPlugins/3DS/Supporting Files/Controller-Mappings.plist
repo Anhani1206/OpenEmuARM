@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>OEControllerGCExtendedGamepadProfile</key>
+    <dict>
+        <key>OE3DSButtonUp</key><string>OEControllerGCExtendedGamepadProfileDPadUp</string>
+        <key>OE3DSButtonDown</key><string>OEControllerGCExtendedGamepadProfileDPadDown</string>
+        <key>OE3DSButtonLeft</key><string>OEControllerGCExtendedGamepadProfileDPadLeft</string>
+        <key>OE3DSButtonRight</key><string>OEControllerGCExtendedGamepadProfileDPadRight</string>
+        <key>OE3DSButtonA</key><string>OEControllerGCExtendedGamepadProfileButtonB</string>
+        <key>OE3DSButtonB</key><string>OEControllerGCExtendedGamepadProfileButtonA</string>
+        <key>OE3DSButtonX</key><string>OEControllerGCExtendedGamepadProfileButtonY</string>
+        <key>OE3DSButtonY</key><string>OEControllerGCExtendedGamepadProfileButtonX</string>
+        <key>OE3DSButtonL</key><string>OEControllerGCExtendedGamepadProfileButtonL1</string>
+        <key>OE3DSButtonR</key><string>OEControllerGCExtendedGamepadProfileButtonR1</string>
+        <key>OE3DSButtonStart</key><string>OEControllerGCExtendedGamepadProfileButtonOptions</string>
+        <key>OE3DSButtonSelect</key><string>OEControllerGCExtendedGamepadProfileButtonMenu</string>
+    </dict>
+</dict>
+</plist>

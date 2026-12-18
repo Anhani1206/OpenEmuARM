@@ -365,7 +365,17 @@ class BlankSlateView: NSView {
         paraStyle.lineSpacing = 2
         
         textView.defaultParagraphStyle = paraStyle
-        textView.string = text
+
+        let metadataExtensions = plugin.infoDictionary["OEFileSuffixes"] as? [String] ?? []
+        let extensionValues = metadataExtensions.isEmpty ? plugin.supportedTypeExtensions : metadataExtensions
+        let supportedExtensions = extensionValues
+            .map { ".\($0)" }
+            .sorted { $0.localizedStandardCompare($1) == .orderedAscending }
+            .joined(separator: ", ")
+        let formatsLine = supportedExtensions.isEmpty
+            ? NSLocalizedString("Format information unavailable", comment: "No supported file extensions are listed for this system")
+            : "\(NSLocalizedString("Supported formats:", comment: "Supported file extensions for a system")) \(supportedExtensions)"
+        textView.string = "\(text)\n\(formatsLine)"
         
         var attributes = textView.typingAttributes
         attributes[.cursor] = NSCursor.arrow

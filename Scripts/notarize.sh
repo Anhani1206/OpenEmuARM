@@ -7,7 +7,7 @@
 #   ./Scripts/notarize.sh "path/to/OpenEmu-with-cores.app"
 
 IDENTITY="Developer ID Application"
-PROFILE_NAME="OpenEmu"
+PROFILE_NAME="OpenEmu-Anhani"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(dirname "$SCRIPT_DIR")"
 ENTITLEMENTS="$REPO_ROOT/OpenEmu/OpenEmu.entitlements"
@@ -65,10 +65,9 @@ else
   if ! xcrun notarytool history --keychain-profile "$PROFILE_NAME" &>/dev/null; then
     echo ""
     echo "ERROR: No keychain profile '$PROFILE_NAME' found."
-    echo "Run this once in Terminal: xcrun notarytool store-credentials OpenEmu"
-    echo "  Apple ID:              nick.r.blackmon@gmail.com"
-    echo "  App-specific password: from appleid.apple.com → Security → App-Specific Passwords"
-    echo "  Team ID:               AJC82Q6789"
+    echo "Store your own Apple Developer credentials in Keychain with:"
+    echo "  xcrun notarytool store-credentials $PROFILE_NAME --apple-id \"YOUR_APPLE_ID\" --team-id \"YOUR_TEAM_ID\""
+    echo "When prompted, enter an app-specific password from appleid.apple.com → Security → App-Specific Passwords."
     rm -rf "$WORK_DIR"; exit 1
   fi
   echo "Using keychain profile: $PROFILE_NAME"

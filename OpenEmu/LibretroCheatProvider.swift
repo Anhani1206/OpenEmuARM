@@ -235,6 +235,26 @@ final class LibretroCheatProvider: CheatDatabaseProvider {
         return cached
     }
 
+    /// Reads the local cache only when migrating saved cheat feedback; it never fetches from the network.
+    func migrationLookup(forMD5 md5: String, systemIdentifier: String) -> (gameName: String?, cheats: [(code: String, rawCode: String)])? {
+        guard let cached = loadCachedCheats(md5: md5, systemIdentifier: systemIdentifier) else { return nil }
+        let gameName = cached.resolvedGameName ?? cached.sources.first.map { Self.gameName(fromCHTFileName: $0.chtFileName) }
+        return (gameName, cached.cheats.map { ($0.code, $0.rawCode ?? $0.code) })
+    }
+
+    private static func gameName(fromCHTFileName chtFileName: String) -> String {
+        var name = chtFileName
+        if name.hasSuffix(".cht") { name.removeLast(4) }
+        for suffix in chtSuffixes {
+            let tag = " (\(suffix))"
+            if name.hasSuffix(tag) {
+                name.removeLast(tag.count)
+                break
+            }
+        }
+        return name
+    }
+
     private func saveCachedCheats(_ file: LibretroCachedCheatFile, md5: String, systemIdentifier: String) {
         guard let url = cacheFileURL(md5: md5, systemIdentifier: systemIdentifier),
               let data = try? JSONEncoder().encode(file)

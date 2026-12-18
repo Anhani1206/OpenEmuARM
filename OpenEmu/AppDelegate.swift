@@ -51,17 +51,18 @@ class AppDelegate: NSObject, UNUserNotificationCenterDelegate {
     private static let neoGeoSystemAvailabilityMigrationKey = "neoGeoSystemAvailabilityMigration"
     private static let neoGeoSystemAvailabilityMigrationV2Key = "neoGeoSystemAvailabilityMigrationV2"
     private static let playStationSystemAvailabilityMigrationKey = "playStationSystemAvailabilityMigration"
+    private static let pokemonMiniSystemAvailabilityMigrationKey = "pokemonMiniSystemAvailabilityMigrationV2"
     private static let wiiSystemAvailabilityMigrationKey = "wiiSystemAvailabilityMigration"
     private static let c64SystemAvailabilityMigrationKey = "c64SystemAvailabilityMigration"
     private static let wiiRVZSystemMigrationKey = "wiiRVZSystemMigration"
-    private static let bundledCoreRefreshRevision = "20260901.1"
+    private static let bundledCoreRefreshRevision = "20261201.1"
     private static let bundledCoreRefreshBundleNames = [
         "4DO", "Mupen64Plus", "MAME", "Stella", "Atari800", "ProSystem",
         "VirtualJaguar", "Mednafen", "JollyCV", "CrabEmu", "blueMSX",
         "Nestopia", "FCEU", "Gambatte", "mGBA", "Dolphin", "Bliss",
         "O2EM", "GenesisPlus", "Flycast", "Picodrive", "SNES9x", "BSNES",
-        "VecXGL", "Potator", "DeSmuME", "PPSSPP", "FBNeo", "ARMSX2",
-        "Geolith"
+        "VecXGL", "Potator", "DeSmuME", "PPSSPP", "FBNeo", "VICE", "PCSX2",
+        "Geolith", "Azahar"
     ]
 
     @IBOutlet weak var fileMenu: NSMenu!
@@ -163,7 +164,7 @@ class AppDelegate: NSObject, UNUserNotificationCenterDelegate {
             OEGameVolumeKey: 0.5,
             "defaultCore.openemu.system.nes": "org.openemu.Nestopia",
             "defaultCore.openemu.system.snes": "org.openemu.SNES9x",
-            "defaultCore.openemu.system.ps2": "org.openemu.ARMSX2",
+            "defaultCore.openemu.system.ps2": "org.openemu.PCSX2",
             // Neo Geo is intentionally limited to its tested FBNeo core.
             "defaultCore.openemu.system.neogeo": "org.openemu.FBNeo",
             OEDBGame.displayGameTitleKey: true,
@@ -197,8 +198,6 @@ class AppDelegate: NSObject, UNUserNotificationCenterDelegate {
         OECorePlugin.registerClass()
         OESystemPlugin.registerClass()
         BIOSFile.synchronizeFBNeoBIOS()
-        BIOSFile.synchronizeARMSX2BIOS()
-        synchronizeARMSX2MetalResources()
         
         // Reset preferences for default cores when migrating to 2.0.3. This is an attempt at cleanup after 9d5d696d07fe651f44f16f8bf8b98c87d90fe53f and d36e9ad4b7097f21ffbbe32d9cea3b72a390bc0f and for getting as many users as possible onto mGBA.
         OEVersionMigrationController.default.addMigratorTarget(self, selector: #selector(migrationRemoveCoreDefaults), forVersion: "2.0.3")
@@ -208,58 +207,9 @@ class AppDelegate: NSObject, UNUserNotificationCenterDelegate {
         fatalError("init(coder:) has not been implemented")
     }
 
-    /// ARMSX2 loads Metal shader libraries from its persistent system folder,
-    /// rather than directly from the core bundle. Seed or refresh those files
-    /// at launch so a newly distributed app can start PS2 games on its first
-    /// run, without relying on files from a previous developer installation.
-    private func synchronizeARMSX2MetalResources() {
-        guard let core = OECorePlugin.corePlugin(bundleIdentifier: "org.openemu.ARMSX2") else { return }
-
-        let fileManager = FileManager.default
-        let sourceDirectory = core.url
-            .appendingPathComponent("Contents/Resources/resources", isDirectory: true)
-        let destinationDirectory = URL.oeApplicationSupportDirectory
-            .appendingPathComponent("ARMSX2/system/pcsx2/resources", isDirectory: true)
-        let resourceNames = ["default.metallib", "Metal22.metallib", "Metal23.metallib"]
-
-        guard fileManager.fileExists(atPath: sourceDirectory.path) else { return }
-
-        do {
-            try fileManager.createDirectory(at: destinationDirectory, withIntermediateDirectories: true)
-
-            for name in resourceNames {
-                let source = sourceDirectory.appendingPathComponent(name, isDirectory: false)
-                let destination = destinationDirectory.appendingPathComponent(name, isDirectory: false)
-                guard fileManager.fileExists(atPath: source.path) else { continue }
-
-                if fileManager.fileExists(atPath: destination.path) {
-                    if fileManager.contentsEqual(atPath: source.path, andPath: destination.path) {
-                        continue
-                    }
-                    try fileManager.removeItem(at: destination)
-                }
-
-                try fileManager.copyItem(at: source, to: destination)
-            }
-
-            // GameIndex.yaml is next to the core's resources directory, but
-            // PCSX2 looks for it in the persistent resources folder.
-            let gameIndexSource = core.url
-                .appendingPathComponent("Contents/Resources/GameIndex.yaml", isDirectory: false)
-            let gameIndexDestination = destinationDirectory
-                .appendingPathComponent("GameIndex.yaml", isDirectory: false)
-            if fileManager.fileExists(atPath: gameIndexSource.path),
-               !fileManager.fileExists(atPath: gameIndexDestination.path) {
-                try fileManager.copyItem(at: gameIndexSource, to: gameIndexDestination)
-            }
-        } catch {
-            DLog("Could not synchronize ARMSX2 Metal resources: \(error)")
-        }
-    }
-
     /// Updates the portable-release cores before discovery, so an older
     /// Application Support copy cannot hide the version shipped in the app.
-    /// FBNeo and ARMSX2 are copied from their previously validated bundles;
+    /// FBNeo and PCSX2 are copied from their previously validated bundles;
     /// they are not rebuilt or otherwise modified by this migration.
     private func refreshBundledCoresIfNeeded() {
         guard let builtInPluginsURL = Bundle.main.builtInPlugInsURL else { return }
@@ -906,6 +856,16 @@ class AppDelegate: NSObject, UNUserNotificationCenterDelegate {
             defaults.set(true, forKey: Self.playStationSystemAvailabilityMigrationKey)
         }
 
+        // Migrate each library separately because system availability is stored in
+        // that library's database, while UserDefaults is shared by the whole app.
+        let pokemonMiniMigrationKey = "\(Self.pokemonMiniSystemAvailabilityMigrationKey).\(library.databaseFolderURL.path)"
+        if !defaults.bool(forKey: pokemonMiniMigrationKey),
+           let plugin = OESystemPlugin.systemPlugin(forIdentifier: "openemu.system.pokemonmini") {
+            let system = OEDBSystem.system(for: plugin, in: context)
+            system.isEnabled = true
+            defaults.set(true, forKey: pokemonMiniMigrationKey)
+        }
+
         // Older builds bundled the Wii plugin without its console metadata. Those
         // libraries may retain Wii as disabled, so make it available once now that
         // the system can appear in the console and controller lists.
@@ -1048,14 +1008,6 @@ class AppDelegate: NSObject, UNUserNotificationCenterDelegate {
     }
     
     fileprivate func setUpHIDSupport() {
-        #if DEBUG
-        // Suppress the Input Monitoring alert in debug builds so it doesn't
-        // re-trigger after every rebuild or TCC reset during development.
-        // Grant the permission once via System Settings → Privacy & Security →
-        // Input Monitoring; this key prevents the nag alert from firing again.
-        UserDefaults.standard.set(true, forKey: "pleaseDoNotAnnoyMeWithThePermissionsAlertEveryTimeIRunThisAppFromXcode")
-        #endif
-
         // Set up OEBindingsController.
         _ = OEBindingsController.self
         let dm = OEDeviceManager.shared
@@ -1068,7 +1020,11 @@ class AppDelegate: NSObject, UNUserNotificationCenterDelegate {
             // specific binary being registered, so the debug binary never receives
             // events. IOHIDRequestAccess is idempotent when permission is already
             // granted (returns true, no dialog), so this is safe to call every launch.
-            dm.requestAccess()
+            if !dm.requestAccess() {
+                DispatchQueue.main.async {
+                    self.showInputMonitoringPermissionsAlert()
+                }
+            }
             #else
             switch dm.accessType {
             case .unknown:
@@ -1080,6 +1036,10 @@ class AppDelegate: NSObject, UNUserNotificationCenterDelegate {
                 if !UserDefaults.standard.bool(forKey: previouslyGrantedKey) {
                     if dm.requestAccess() {
                         UserDefaults.standard.set(true, forKey: previouslyGrantedKey)
+                    } else {
+                        DispatchQueue.main.async {
+                            self.showInputMonitoringPermissionsAlert()
+                        }
                     }
                 }
 
@@ -1106,12 +1066,6 @@ class AppDelegate: NSObject, UNUserNotificationCenterDelegate {
     }
 
     fileprivate func showInputMonitoringPermissionsAlert() {
-        #if DEBUG
-        if UserDefaults.standard.bool(forKey: "pleaseDoNotAnnoyMeWithThePermissionsAlertEveryTimeIRunThisAppFromXcode") {
-            return
-        }
-        #endif
-
         // Suppress the alert if the user has already dismissed it this session.
         let suppressionKey = OEAlert.OEInputMonitoringAlertSuppressionKey
         if UserDefaults.standard.bool(forKey: suppressionKey) {
@@ -1139,6 +1093,10 @@ class AppDelegate: NSObject, UNUserNotificationCenterDelegate {
         alert.beginSheetModal(for: window) { res in
             switch res {
             case .alertFirstButtonReturn:
+                // System Settings may quit the app when Input Monitoring changes.
+                // Keep a one-shot relaunch watcher armed so access takes effect
+                // even when Settings does not reopen the app itself.
+                self.scheduleRelaunchAfterTermination()
                 if #available(macOS 13.0, *) {
                     NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?Privacy_ListenEvent")!)
                 } else {
@@ -1192,16 +1150,24 @@ class AppDelegate: NSObject, UNUserNotificationCenterDelegate {
         relaunchToReapplyInputMonitoringPermission()
     }
 
-    private func relaunchToReapplyInputMonitoringPermission() {
+    private func scheduleRelaunchAfterTermination() {
         let pid = ProcessInfo.processInfo.processIdentifier
         let path = Bundle.main.bundlePath
-        let script = "(while /bin/kill -0 \(pid) >&/dev/null; do /bin/sleep 0.1; done; /usr/bin/open \"\(path)\") &"
+        let quotedPath = "'" + path.replacingOccurrences(of: "'", with: "'\\''") + "'"
+        let script = "(while /bin/kill -0 \(pid) >/dev/null 2>&1; do /bin/sleep 0.1; done; /usr/bin/open \(quotedPath)) </dev/null >/dev/null 2>&1 &"
 
         let task = Process()
         task.executableURL = URL(fileURLWithPath: "/bin/sh")
         task.arguments = ["-c", script]
-        try? task.run()
+        do {
+            try task.run()
+        } catch {
+            os_log(.error, log: .default, "Could not schedule Input Monitoring relaunch: %{public}@", error.localizedDescription)
+        }
+    }
 
+    private func relaunchToReapplyInputMonitoringPermission() {
+        scheduleRelaunchAfterTermination()
         NSApp.terminate(self)
     }
     
@@ -1237,6 +1203,7 @@ class AppDelegate: NSObject, UNUserNotificationCenterDelegate {
     @IBAction func showReportBug(_ sender: AnyObject?) {
         let macOSVersion = ProcessInfo.processInfo.operatingSystemVersionString
         let appVersion = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "Unknown"
+
         let body = """
             **macOS Version:** \(macOSVersion)
             **App Version:** \(appVersion)
@@ -1338,6 +1305,10 @@ class AppDelegate: NSObject, UNUserNotificationCenterDelegate {
     }
     
     // MARK: - Debug
+
+    @IBAction func toggleBigPicture(_ sender: AnyObject?) {
+        MainActor.assumeIsolated { BigPictureWindowController.shared.toggle() }
+    }
     
     @IBAction func OEDebug_logResponderChain(_ sender: AnyObject?) {
         os_log(.info, log: .default, "NSApp.KeyWindow: %{public}@", String(describing: NSApp.keyWindow))
@@ -1569,6 +1540,13 @@ extension AppDelegate: NSMenuDelegate {
         // Get the “Customize Touch Bar…” menu to display in the View menu.
         NSApp.isAutomaticCustomizeTouchBarMenuItemEnabled = true
 
+        MainActor.assumeIsolated { OEBigPictureAchievements.shared.start() }
+
+        let bigPictureItem = NSMenuItem(title: "Big Picture", action: #selector(toggleBigPicture(_:)), keyEquivalent: "b")
+        bigPictureItem.keyEquivalentModifierMask = [.command, .control]
+        NSApp.windowsMenu?.insertItem(.separator(), at: 0)
+        NSApp.windowsMenu?.insertItem(bigPictureItem, at: 0)
+
         // Keep this item enabled even when the first-responder chain belongs
         // to a library or game view controller.
         if let whatsNewItem = helpMenu.items.first(where: {
@@ -1686,6 +1664,25 @@ extension AppDelegate: NSMenuDelegate {
     
     func openPreferencePane(_ notification: Notification) {
         preferencesWindowController.showWindow(with: notification)
+    }
+
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        let backupManager = OEFolderBackupManager.shared
+        guard backupManager.backupFolderURL != nil else { return .terminateNow }
+
+        var timeout: Timer?
+        var replied = false
+        let reply = {
+            guard !replied else { return }
+            replied = true
+            timeout?.invalidate()
+            timeout = nil
+            sender.reply(toApplicationShouldTerminate: true)
+        }
+        timeout = Timer(timeInterval: 10, repeats: false) { _ in reply() }
+        if let timeout { RunLoop.main.add(timeout, forMode: .common) }
+        backupManager.flush(completion: reply)
+        return .terminateLater
     }
     
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
@@ -1806,6 +1803,7 @@ extension AppDelegate: NSMenuDelegate {
         if OEDeviceManager.shared.hasEventMonitor {
             return false
         }
+
 
         if OEApp.isSpotlightFrontmost {
             return false

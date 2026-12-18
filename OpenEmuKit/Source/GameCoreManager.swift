@@ -24,6 +24,7 @@
 
 import Foundation
 import AudioToolbox
+internal import os.log
 import OpenEmuBase
 import OpenEmuSystem
 
@@ -118,22 +119,22 @@ extension GameCoreManager: OEGameCoreHelper {
     }
 
     public func readableMemoryRegions(completionHandler block: @escaping ([[String: Any]]) -> Void) {
-        gameCoreHelper?.readableMemoryRegions { dictionaries in
+        gameCoreHelper!.readableMemoryRegions { dicts in
             DispatchQueue.main.async {
-                block(dictionaries)
+                block(dicts)
             }
         }
     }
 
     public func readableMemoryRegionDescriptors(completionHandler block: @escaping ([OEMemoryRegionDescriptor]) -> Void) {
-        readableMemoryRegions { dictionaries in
-            let regions = dictionaries.compactMap { dictionary -> OEMemoryRegionDescriptor? in
-                guard let name = dictionary["name"] as? String,
-                      let address = dictionary["address"] as? UInt32,
-                      let addressBytes = dictionary["addressBytes"] as? UInt8,
-                      let data = dictionary["data"] as? Data
+        readableMemoryRegions { dicts in
+            let regions: [OEMemoryRegionDescriptor] = dicts.compactMap { dict -> OEMemoryRegionDescriptor? in
+                guard let name = dict["name"] as? String,
+                      let address = dict["address"] as? UInt32,
+                      let addressBytes = dict["addressBytes"] as? UInt8,
+                      let data = dict["data"] as? Data
                 else { return nil }
-                let minDataBytes = dictionary["minDataBytes"] as? UInt8 ?? 1
+                let minDataBytes = dict["minDataBytes"] as? UInt8 ?? 1
                 return OEMemoryRegionDescriptor(name: name, address: address, addressBytes: addressBytes, minDataBytes: minDataBytes, data: data)
             }
             block(regions)
@@ -200,9 +201,7 @@ extension GameCoreManager: OEGameCoreHelper {
     }
     
     public func stopEmulation(completionHandler handler: @escaping () -> Void) {
-        NSLog("[QuitTrace] GameCoreManager.stopEmulation entered")
         gameCoreHelper!.stopEmulation {
-            NSLog("[QuitTrace] GameCoreManager received helper completion")
             DispatchQueue.main.async {
                 handler()
                 self.stop()
@@ -252,6 +251,10 @@ extension GameCoreManager: OEGameCoreHelper {
     
     public func setHandleKeyboardEvents(_ handleKeyboardEvents: Bool) {
         gameCoreHelper?.setHandleKeyboardEvents(handleKeyboardEvents)
+    }
+
+    public func injectKeyboardKey(usage: UInt, pressed: Bool) {
+        gameCoreHelper?.injectKeyboardKey(usage: usage, pressed: pressed)
     }
     
     public func systemBindingsDidSetEvent(_ event: OEHIDEvent, forBinding bindingDescription: OEBindingDescription, playerNumber: UInt) {

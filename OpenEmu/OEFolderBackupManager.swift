@@ -119,6 +119,18 @@ extension Notification.Name {
         if backupFolderURL == nil { status = .noFolderSelected }
     }
 
+    /// Finish queued copies and catch save changes whose file-system event has not arrived yet.
+    @objc func flush(completion: @escaping () -> Void) {
+        guard backupFolderURL != nil else {
+            completion()
+            return
+        }
+        copyQueue.async { [weak self] in
+            self?.performInitialSync()
+            DispatchQueue.main.async(execute: completion)
+        }
+    }
+
     // MARK: - Folder selection
 
     /// Presents an NSOpenPanel. On selection: stops current monitoring, saves the new folder,
@@ -172,6 +184,9 @@ extension Notification.Name {
             supportDir.appendingPathComponent("Save States"),
             supportDir.appendingPathComponent("BIOS"),
         ]
+        let artworkRoot = OEArtworkStore.shared.root
+        try? FileManager.default.createDirectory(at: artworkRoot, withIntermediateDirectories: true)
+        watchURLs.append(artworkRoot)
         if let contents = try? FileManager.default.contentsOfDirectory(
             at: supportDir, includingPropertiesForKeys: [.isDirectoryKey], options: .skipsHiddenFiles
         ) {
@@ -221,6 +236,10 @@ extension Notification.Name {
 
     private func handleFSEvents(at urls: [URL]) {
         guard let backupFolder = backupFolderURL else { return }
+        let artworkRoot = OEArtworkStore.shared.root.standardizedFileURL.path
+        if urls.contains(where: { $0.standardizedFileURL.path == artworkRoot || $0.standardizedFileURL.path.hasPrefix(artworkRoot + "/") }) {
+            copyQueue.async { [weak self] in self?.backUpArtwork() }
+        }
         let fm = FileManager.default
         var roots = Set<URL>()
         for url in urls {
@@ -281,6 +300,45 @@ extension Notification.Name {
             }
         }
         os_log(.info, log: log, "Initial sync complete.")
+        backUpArtwork()
+    }
+
+    // MARK: - Artwork backup
+
+    private var artworkMachineName: String { Host.current().localizedName ?? "this Mac" }
+
+    /// Copies artwork according to the selected scope. Conflicts are kept beside one another and nothing is deleted.
+    @discardableResult
+    func backUpArtwork() -> Result<OEArtworkBackup.Report, OEArtworkBackup.Problem>? {
+        guard let backupFolder = backupFolderURL else { return nil }
+        var machineID = UserDefaults.standard.string(forKey: "OEArtworkBackupMachineID")
+        if machineID == nil {
+            let newID = UUID().uuidString
+            UserDefaults.standard.set(newID, forKey: "OEArtworkBackupMachineID")
+            machineID = newID
+        }
+        let result = OEArtworkBackup.backUp(root: OEArtworkStore.shared.root, to: backupFolder,
+                                            scope: OEArtworkBackup.configuredScope,
+                                            machineID: machineID ?? UUID().uuidString,
+                                            machineName: artworkMachineName)
+        if case .failure(let problem) = result {
+            os_log(.error, log: log, "Artwork backup did not run: %{public}@", String(describing: problem))
+        }
+        return result
+    }
+
+    /// Restores artwork additively. Existing local pictures are never replaced.
+    func restoreArtwork(completion: @escaping (Result<OEArtworkBackup.Report, OEArtworkBackup.Problem>) -> Void) {
+        guard let backupFolder = backupFolderURL else {
+            completion(.failure(.nothingToRestore))
+            return
+        }
+        let name = artworkMachineName
+        DispatchQueue.global(qos: .utility).async {
+            let store = OEArtworkStore.shared
+            let result = OEArtworkBackup.restore(from: backupFolder, into: store.root, store: store, machineName: name)
+            DispatchQueue.main.async { completion(result) }
+        }
     }
 
     // MARK: - File copy helpers

@@ -28,20 +28,25 @@ Os arquivos secretos devem ser gerados apenas a partir dos templates:
 ```bash
 cp OpenEmu/ScreenScraperDevCredentials.template.swift OpenEmu/ScreenScraperDevCredentials.swift
 cp OpenEmu/OEGoogleDriveSecrets.template.swift OpenEmu/OEGoogleDriveSecrets.swift
+cp OpenEmu/CheatWorksSecrets.template.swift OpenEmu/CheatWorksSecrets.swift
 ```
+
+If you have a CheatWorks client token, replace the placeholder in
+`OpenEmu/CheatWorksSecrets.swift`. That file is ignored by Git and must never be
+committed. The placeholder builds successfully but does not enable CheatWorks.
 
 No Xcode, faça uma build Debug ou abra o projeto e aguarde o Swift Package Manager resolver o Sparkle. Isso disponibiliza o `sign_update` usado na assinatura EdDSA.
 
 Para notarização, o perfil de credenciais deve existir no Keychain:
 
 ```bash
-xcrun notarytool history --keychain-profile OpenEmu
+xcrun notarytool history --keychain-profile OpenEmu-Anhani
 ```
 
 Se necessário, crie-o usando o Apple ID correto, Team ID e uma senha específica de app gerada em `appleid.apple.com`:
 
 ```bash
-xcrun notarytool store-credentials OpenEmu \
+xcrun notarytool store-credentials OpenEmu-Anhani \
   --apple-id "SEU_APPLE_ID" \
   --team-id "SEU_TEAM_ID"
 ```

@@ -2,8 +2,8 @@ cask "openemu-silicon" do
   version "2.2.0"
   sha256 "96d7c4f5b79e552d1f41e36ca5436027a6f1b018b8d388dc85c283319da5b6b4"
 
-  url "https://github.com/Anhani1206/OpenEmuARM/releases/download/v#{version}/OpenEmu-Silicon.dmg"
-  name "OpenEmu Silicon"
+  url "https://github.com/Anhani1206/OpenEmuARM/releases/download/v#{version}/OpenEmuARM.dmg"
+  name "OpenEmuARM"
   desc "Native Apple Silicon port of the OpenEmu multi-system emulator"
   homepage "https://github.com/Anhani1206/OpenEmuARM"
 

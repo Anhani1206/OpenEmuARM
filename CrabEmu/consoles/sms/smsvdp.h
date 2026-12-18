@@ -136,7 +136,7 @@ extern uint8 sms_vdp_status_read(void);
 extern void sms_vdp_hcnt_latch(int cycles);
 
 extern uint32 sms_vdp_execute(int line, int skip);
-extern uint32 tms9918a_vdp_execute(int line, void (*irqfunc)(), int skip);
+extern uint32 tms9918a_vdp_execute(int line, void (*irqfunc)(void), int skip);
 extern void sms_vdp_dump_vram(const char *fn);
 
 extern int sms_vdp_init(int mode, int borders);

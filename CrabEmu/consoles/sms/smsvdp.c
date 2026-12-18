@@ -721,7 +721,7 @@ uint32 sms_vdp_execute(int line, int skip) {
     return cycles;
 }
 
-uint32 tms9918a_vdp_execute(int line, void (*irqfunc)(), int skip) {
+uint32 tms9918a_vdp_execute(int line, void (*irqfunc)(void), int skip) {
     int i;
 
     /* Draw only if the display is enabled */

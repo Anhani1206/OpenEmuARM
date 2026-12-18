@@ -45,7 +45,7 @@ extern uint8 sms_dummy_arear[256];
 extern uint8 sms_dummy_areaw[256];
 extern int sms_bios_active;
 
-typedef void (*remap_page_func)();
+typedef void (*remap_page_func)(void);
 extern remap_page_func sms_mem_remap_page[4];
 
 void sms_mem_remap_page0_gg_bios(void) {

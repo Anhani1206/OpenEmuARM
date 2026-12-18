@@ -135,7 +135,7 @@ ARCHIVE_PATH="$HOME/Library/Developer/Xcode/Archives/$(date +%Y-%m-%d)/OpenEmuAR
 mkdir -p "$(dirname "$ARCHIVE_PATH")"
 
 xcodebuild archive \
-  -workspace "$REPO_ROOT/OpenEmu.xcworkspace" \
+  -workspace "$REPO_ROOT/OpenEmu-metal.xcworkspace" \
   -scheme OpenEmu \
   -configuration Release \
   -destination generic/platform=macOS \

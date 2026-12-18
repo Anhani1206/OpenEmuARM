@@ -8,7 +8,7 @@ Guia para repetir o processo em outro Mac/Xcode. Os comandos abaixo devem ser ex
 cd ~/Documents/GitHub/OpenEmuARM
 git status
 git branch --show-current
-xcodebuild -list -workspace OpenEmu.xcworkspace
+xcodebuild -list -workspace OpenEmu-metal.xcworkspace
 ```
 
 Confirme que o workspace contém o scheme `OpenEmu`. Não misture esta cópia com o worktree da versão 3.0.
@@ -16,7 +16,7 @@ Confirme que o workspace contém o scheme `OpenEmu`. Não misture esta cópia co
 Abra o workspace no Xcode:
 
 ```bash
-open OpenEmu.xcworkspace
+open OpenEmu-metal.xcworkspace
 ```
 
 Resolva primeiro qualquer alteração local inesperada. Não faça `reset --hard` sem criar uma cópia de segurança.
@@ -71,7 +71,7 @@ Faça uma build Debug antes do Release para testar a janela What’s New, os cor
 
 ```bash
 xcodebuild \
-  -workspace OpenEmu.xcworkspace \
+  -workspace OpenEmu-metal.xcworkspace \
   -scheme OpenEmu \
   -configuration Debug \
   -destination 'platform=macOS,arch=arm64' \

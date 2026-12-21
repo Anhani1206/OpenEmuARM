@@ -226,7 +226,7 @@ stage_xcode_core() {
       -isysroot "$(xcrun --sdk macosx --show-sdk-path)" \
       "$ppsspp_root/ext/glew/glew.c" -o "$glew_object"
     local link_line
-    link_line="$(sed -n '/clang++ -Xlinker -reproducible/ p' "$build_log" | tail -1)"
+    link_line="$(grep -F 'clang++ -Xlinker -reproducible' "$build_log" | tail -1 || true)"
     [ -n "$link_line" ] || die "PPSSPP linker command was not captured."
     link_line="$(printf '%s' "$link_line" | sed 's/^[[:space:]]*//; s# -Xlinker -no_adhoc_codesign# '"$glew_object"' -Xlinker -no_adhoc_codesign#')"
     (cd "$REPO_ROOT/PPSSPP/PPSSPP-Core" && eval "$link_line") \

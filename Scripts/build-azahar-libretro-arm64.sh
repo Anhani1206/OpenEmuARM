@@ -20,6 +20,11 @@ if [[ ! -f "$AZAHAR_ROOT/CMakeLists.txt" ]]; then
     git clone --depth 1 https://github.com/Azahar-Emu/Azahar.git "$AZAHAR_ROOT"
 fi
 
+# The upstream clone is intentionally shallow, but its externals are git
+# submodules and CMake's checks require them to be populated before configure.
+git -c filter.lfs.process= -c filter.lfs.smudge=cat -c filter.lfs.required=false \
+    -C "$AZAHAR_ROOT" submodule update --init --recursive
+
 BUILD_JOBS="$(sysctl -n hw.ncpu 2>/dev/null || echo 4)"
 
 cmake -S "$AZAHAR_ROOT" -B "$AZAHAR_BUILD_DIR" -G Ninja \

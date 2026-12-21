@@ -198,6 +198,9 @@ stage_xcode_core() {
   if [ -n "${CORE_EXCLUDED_SOURCE_FILE_NAMES:-}" ]; then
     build_setting_args+=("EXCLUDED_SOURCE_FILE_NAMES=$CORE_EXCLUDED_SOURCE_FILE_NAMES")
   fi
+  if [ -n "${CORE_ENABLE_USER_SCRIPT_SANDBOXING:-}" ]; then
+    build_setting_args+=("ENABLE_USER_SCRIPT_SANDBOXING=$CORE_ENABLE_USER_SCRIPT_SANDBOXING")
+  fi
 
   local build_status=0
   local build_log="/tmp/OpenEmu-${scheme}-Release-build.log"
@@ -312,7 +315,7 @@ NATIVE_CORE_SPECS=(
   "BSNES|BSNES|BSNES"
   "VecXGL|VecXGL|VecXGL"
   "Potator-Core|Potator|Potator"
-  "DeSmuME/src/frontend/cocoa/DeSmuME (Latest)|DeSmuME|DeSmuME"
+  "DeSmuME/src/frontend/cocoa/DeSmuME (Latest).xcodeproj|DeSmuME|DeSmuME"
   "PokeMini|PokeMini|PokeMini"
   "PPSSPP/PPSSPP-Core|PPSSPP|PPSSPP"
 )
@@ -324,6 +327,7 @@ for core_spec in "${NATIVE_CORE_SPECS[@]}"; do
   CORE_MACOS_DEPLOYMENT_TARGET=""
   HEADER_SEARCH_PATHS=""
   CORE_EXCLUDED_SOURCE_FILE_NAMES=""
+  CORE_ENABLE_USER_SCRIPT_SANDBOXING=""
   if [ "$core_bundle" = "PPSSPP" ]; then
     CORE_MACOS_DEPLOYMENT_TARGET="12.0"
     PPSSPP_ROOT="$REPO_ROOT/PPSSPP/PPSSPP-Core/ppsspp"
@@ -336,10 +340,18 @@ EOF
     HEADER_SEARCH_PATHS="$PPSSPP_ROOT/ext/glew $PPSSPP_ROOT/ext/openxr/include $PPSSPP_ROOT $PPSSPP_ROOT/Common $PPSSPP_ROOT/ext/libpng17 $PPSSPP_ROOT/ext/snappy $PPSSPP_ROOT/ext/glslang $PPSSPP_ROOT/ext/zstd/lib $PPSSPP_ROOT/ext/armips $PPSSPP_ROOT/ext/armips/ext/tinyformat $PPSSPP_ROOT/ext/armips/ext/filesystem/include $PPSSPP_ROOT/ffmpeg/macosx/universal/include $REPO_ROOT/OpenEmu/SystemPlugins/PSP $REPO_ROOT/OpenEmu-SDK"
     CORE_EXCLUDED_SOURCE_FILE_NAMES="gl3stub.c"
   fi
+  if [ "$core_scheme" = "DeSmuME" ]; then
+    CORE_ENABLE_USER_SCRIPT_SANDBOXING="NO"
+  fi
+  if [[ "$core_project" == *.xcodeproj ]]; then
+    core_project_path="$core_project"
+  else
+    core_project_path="$core_project/$core_scheme.xcodeproj"
+  fi
   FRAMEWORK_SEARCH_PATHS="$OPENEMU_BASE_PRODUCTS" \
     HEADER_SEARCH_PATHS="$HEADER_SEARCH_PATHS" \
     CORE_EXCLUDED_SOURCE_FILE_NAMES="$CORE_EXCLUDED_SOURCE_FILE_NAMES" \
-    stage_xcode_core "$core_project/$core_scheme.xcodeproj" "$core_scheme" "$core_bundle" "$core_derived_data"
+    stage_xcode_core "$core_project_path" "$core_scheme" "$core_bundle" "$core_derived_data"
 done
 
 CONFIGURATION=Release "$SCRIPT_DIR/build-armsx2-core.sh"

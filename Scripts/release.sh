@@ -340,7 +340,7 @@ EOF
     HEADER_SEARCH_PATHS="$PPSSPP_ROOT/ext/glew $PPSSPP_ROOT/ext/openxr/include $PPSSPP_ROOT $PPSSPP_ROOT/Common $PPSSPP_ROOT/ext/libpng17 $PPSSPP_ROOT/ext/snappy $PPSSPP_ROOT/ext/glslang $PPSSPP_ROOT/ext/zstd/lib $PPSSPP_ROOT/ext/armips $PPSSPP_ROOT/ext/armips/ext/tinyformat $PPSSPP_ROOT/ext/armips/ext/filesystem/include $PPSSPP_ROOT/ffmpeg/macosx/universal/include $REPO_ROOT/OpenEmu/SystemPlugins/PSP $REPO_ROOT/OpenEmu-SDK"
     CORE_EXCLUDED_SOURCE_FILE_NAMES="gl3stub.c"
   fi
-  if [ "$core_scheme" = "DeSmuME" ]; then
+  if [ "$core_scheme" = "DeSmuME" ] || [ "$core_bundle" = "PPSSPP" ]; then
     CORE_ENABLE_USER_SCRIPT_SANDBOXING="NO"
   fi
   if [[ "$core_project" == *.xcodeproj ]]; then

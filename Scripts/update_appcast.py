@@ -26,11 +26,12 @@ def markdown_to_html(path):
     out = []
     in_ul = False
     for line in lines:
-        if line.startswith('## '):
+        if re.match(r'^#{2,3} ', line):
             if in_ul:
                 out.append('</ul>')
                 in_ul = False
-            out.append(f'<h3>{line[3:].strip()}</h3>')
+            heading = re.sub(r'^#{2,3} ', '', line).strip()
+            out.append(f'<h3>{heading}</h3>')
         elif re.match(r'^[-*] ', line):
             if not in_ul:
                 out.append('<ul>')
@@ -93,13 +94,13 @@ def main():
     with open(appcast_path, 'r') as f:
         content = f.read()
 
-    insert_after = re.search(r'(<language>[^<]*</language>\s*)', content)
+    insert_after = re.search(r'(<language>[^<]*</language>)', content)
     if not insert_after:
         print('ERROR: could not find insertion point in appcast.xml', file=sys.stderr)
         sys.exit(1)
 
     pos = insert_after.end()
-    content = content[:pos] + new_item + '\n' + content[pos:]
+    content = content[:pos] + '\n' + new_item + content[pos:]
 
     with open(appcast_path, 'w') as f:
         f.write(content)

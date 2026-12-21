@@ -181,6 +181,81 @@ static NSString * const OEGameTableSortDescriptorsKey = @"OEGameTableSortDescrip
     return [gamesController selectedObjects];
 }
 
+- (void)applyPatch:(id)sender
+{
+    OEDBGame *game = self.selectedGames.firstObject;
+    OEDBRom *rom = game.defaultROM;
+    NSURL *romURL = rom.URL;
+    if(game == nil || rom == nil || romURL == nil || !rom.filesAvailable)
+    {
+        NSAlert *alert = [[NSAlert alloc] init];
+        alert.messageText = NSLocalizedString(@"The ROM file is unavailable.", @"");
+        [alert runModal];
+        return;
+    }
+
+    NSOpenPanel *patchPanel = [NSOpenPanel openPanel];
+    patchPanel.canChooseFiles = YES;
+    patchPanel.canChooseDirectories = NO;
+    patchPanel.allowsMultipleSelection = NO;
+    NSMutableArray<UTType *> *patchContentTypes = [NSMutableArray arrayWithCapacity:3];
+    for(NSString *fileExtension in @[@"ips", @"bps", @"ups"])
+    {
+        UTType *contentType = [UTType typeWithFilenameExtension:fileExtension];
+        if(contentType != nil)
+            [patchContentTypes addObject:contentType];
+    }
+    patchPanel.allowedContentTypes = patchContentTypes;
+    patchPanel.prompt = NSLocalizedString(@"Choose Patch", @"");
+    patchPanel.message = NSLocalizedString(@"Choose an IPS, BPS, or UPS patch for this ROM.", @"");
+    if([patchPanel runModal] != NSModalResponseOK || patchPanel.URL == nil)
+        return;
+
+    NSString *romFileName = rom.fileName ?: romURL.lastPathComponent;
+    NSString *extension = romFileName.pathExtension;
+    NSString *baseName = romFileName.stringByDeletingPathExtension;
+
+    NSSavePanel *savePanel = [NSSavePanel savePanel];
+    savePanel.canCreateDirectories = YES;
+    savePanel.directoryURL = romURL.URLByDeletingLastPathComponent;
+    savePanel.nameFieldStringValue = extension.length > 0
+        ? [NSString stringWithFormat:NSLocalizedString(@"%@ (Patched).%@", @"Suggested filename for a patched ROM"), baseName, extension]
+        : [NSString stringWithFormat:NSLocalizedString(@"%@ (Patched)", @"Suggested filename for a patched ROM"), baseName];
+    if(extension.length > 0)
+    {
+        UTType *romContentType = [UTType typeWithFilenameExtension:extension];
+        if(romContentType != nil)
+            savePanel.allowedContentTypes = @[romContentType];
+    }
+    savePanel.prompt = NSLocalizedString(@"Save Patched ROM", @"");
+    if([savePanel runModal] != NSModalResponseOK || savePanel.URL == nil)
+        return;
+
+    NSError *error = nil;
+    if(![OEROMPatchApplier applyPatchAtURL:patchPanel.URL
+                                 toROMURL:romURL
+                              archiveIndex:rom.archiveFileIndex
+                                sourceHash:nil
+                                 outputURL:savePanel.URL
+                                     error:&error])
+    {
+        NSAlert *alert = [[NSAlert alloc] init];
+        alert.messageText = NSLocalizedString(@"Could Not Apply Patch", @"");
+        alert.informativeText = error.localizedDescription ?: NSLocalizedString(@"The selected patch could not be applied to this ROM.", @"");
+        [alert runModal];
+        return;
+    }
+
+    id representedObject = self.representedObject;
+    NSManagedObjectID *collectionID = [representedObject isKindOfClass:[OEDBCollection class]]
+        ? [(OEDBCollection *)representedObject permanentID]
+        : nil;
+    [self.database.importer importItemsAtURLs:@[savePanel.URL]
+                     intoCollectionWithID:collectionID
+                     withCompletionHandler:nil];
+}
+
+
 - (NSIndexSet *)selectionIndexes
 {
     return [gamesController selectionIndexes];
@@ -516,6 +591,19 @@ static NSString * const OEGameTableSortDescriptorsKey = @"OEGameTableSortDescrip
     }];
 }
 
+- (void)chooseArtwork:(id)sender
+{
+    NSArray<OEDBGame *> *games = [self selectedGames];
+    if(games.count != 1)
+    {
+        NSAlert *alert = [[NSAlert alloc] init];
+        alert.messageText = NSLocalizedString(@"Choose Artwork… works with one game at a time.", @"");
+        [alert runModal];
+        return;
+    }
+    [OEArtworkPickerController showFor:games.firstObject];
+}
+
 - (void)importArtworkFromFolder:(id)sender
 {
     NSOpenPanel *openPanel = [NSOpenPanel openPanel];
@@ -524,7 +612,7 @@ static NSString * const OEGameTableSortDescriptorsKey = @"OEGameTableSortDescrip
     [openPanel setCanChooseDirectories:YES];
     [openPanel setCanChooseFiles:NO];
     [openPanel setPrompt:NSLocalizedString(@"Choose", @"")];
-    [openPanel setMessage:NSLocalizedString(@"Choose a folder of artwork images. Files are matched to games by exact name.", @"")];
+    [openPanel setMessage:NSLocalizedString(@"Choose a folder of artwork images. Game.png and slot-suffixed or ES-DE folders are supported. The folder is only read.", @"")];
 
     __weak typeof(self) weakSelf = self;
     [openPanel beginWithCompletionHandler:^(NSInteger result) {
@@ -544,14 +632,7 @@ static NSString * const OEGameTableSortDescriptorsKey = @"OEGameTableSortDescrip
             if(strongSelf == nil || confirmedMatches.count == 0)
                 return;
 
-            NSManagedObjectContext *context = nil;
-            for(OEArtworkFolderMatcherMatch *match in confirmedMatches)
-            {
-                [match.game setBoxImageByURL:match.fileURL];
-                context = match.game.managedObjectContext;
-            }
-            [context save:nil];
-
+            [OEArtworkFolderMatcher applyMatches:confirmedMatches];
             [strongSelf reloadDataIndexes:[strongSelf selectionIndexes]];
         };
 
@@ -786,6 +867,9 @@ static NSString * const OEGameTableSortDescriptorsKey = @"OEGameTableSortDescrip
         alternateItem.submenu = [self OE_saveStateMenuForGame:game];
         [menu addItem:alternateItem];
 
+        if([[game defaultROM] filesAvailable])
+            [menu addItemWithTitle:NSLocalizedString(@"Apply Patch…", @"Apply an IPS, BPS, or UPS patch to a ROM") action:@selector(applyPatch:) keyEquivalent:@""];
+
         [menu addItem:[NSMenuItem separatorItem]];
 
         // Create Rating Item
@@ -808,6 +892,7 @@ static NSString * const OEGameTableSortDescriptorsKey = @"OEGameTableSortDescrip
         NSMenuItem *coverArtsMenuItem = [[NSMenuItem alloc] initWithTitle:NSLocalizedString(@"Cover Arts", @"Game context submenu for cover art actions") action:NULL keyEquivalent:@""];
         coverArtsMenuItem.submenu = coverArtsMenu;
         [menu addItem:coverArtsMenuItem];
+        [menu addItemWithTitle:NSLocalizedString(@"Choose Artwork…", @"") action:@selector(chooseArtwork:) keyEquivalent:@""];
         [menu addItemWithTitle:NSLocalizedString(@"Add Cover Art from File…", @"") action:@selector(addCoverArtFromFile:) keyEquivalent:@""];
         [menu addItemWithTitle:NSLocalizedString(@"Import Artwork from Folder…", @"") action:@selector(importArtworkFromFolder:) keyEquivalent:@""];
         if(hasLocalFiles)
@@ -860,6 +945,7 @@ static NSString * const OEGameTableSortDescriptorsKey = @"OEGameTableSortDescrip
         NSMenuItem *coverArtsMenuItem = [[NSMenuItem alloc] initWithTitle:NSLocalizedString(@"Cover Arts", @"Game context submenu for cover art actions") action:NULL keyEquivalent:@""];
         coverArtsMenuItem.submenu = coverArtsMenu;
         [menu addItem:coverArtsMenuItem];
+        [menu addItemWithTitle:NSLocalizedString(@"Choose Artwork…", @"") action:@selector(chooseArtwork:) keyEquivalent:@""];
         [menu addItemWithTitle:NSLocalizedString(@"Add Cover Art from File…", @"") action:@selector(addCoverArtFromFile:) keyEquivalent:@""];
         [menu addItemWithTitle:NSLocalizedString(@"Import Artwork from Folder…", @"") action:@selector(importArtworkFromFolder:) keyEquivalent:@""];
         [menu addItemWithTitle:NSLocalizedString(@"Consolidate Files…", @"") action:@selector(consolidateFiles:) keyEquivalent:@""];

@@ -128,6 +128,8 @@ final class PrefControlsController: NSViewController {
         
         controlsSetupView.target = self
         controlsSetupView.action = #selector(changeInputControl(_:))
+        NotificationCenter.default.addObserver(self, selector: #selector(controlOptionDidChange(_:)),
+                                               name: ControlOption.didChangeNotification, object: nil)
         
         controlsSetupView.bind(NSBindingName("bindingsProvider"), to: self, withKeyPath: "currentPlayerBindings", options: nil)
         
@@ -192,6 +194,8 @@ final class PrefControlsController: NSViewController {
         if view.window?.isKeyWindow ?? false {
             setUpEventMonitor()
         }
+        
+        controlsSetupView.refreshOptions()
         
         let nc = NotificationCenter.default
         nc.addObserver(self, selector: #selector(windowDidBecomeKey(_:)), name: NSWindow.didBecomeKeyNotification, object: nil)
@@ -364,6 +368,13 @@ final class PrefControlsController: NSViewController {
         inputPopupButton.selectItem(at: Int(max(0, inputPopupButton.indexOfItem(withRepresentedObject: representedObject))))
     }
     
+    /// A system can show a different controller picture for each choice (Wii: upright or sideways).
+    @objc private func controlOptionDidChange(_ notification: Notification) {
+        // The choice view posts it, so it comes from a view inside our setup view.
+        guard let sender = notification.object as? NSView, sender.isDescendant(of: controlsSetupView) else { return }
+        setUpControllerImageView()
+    }
+    
     private func setUpControllerImageView() {
         let systemController = currentSystemController
         let imageViewLayer = controllerContainerView.layer
@@ -372,7 +383,6 @@ final class PrefControlsController: NSViewController {
         newControllerView.image = systemController?.controllerImage
         newControllerView.imageMask = systemController?.controllerImageMask
         newControllerView.keyPositions = systemController?.controllerKeyPositions
-        newControllerView.centersImageVertically = systemController?.systemIdentifier == "openemu.system.c64"
         newControllerView.target = self
         newControllerView.action = #selector(changeInputControl(_:))
         
@@ -559,6 +569,35 @@ final class PrefControlsController: NSViewController {
         return inputPopupButton.selectedItem?.representedObject as? String == keyboardMenuItemRepresentedObject
     }
     
+    /// Whether the controller that sent `event` knows this input. Some controllers (the Switch N64 pad, for
+    /// one) send input that matches none of their mapped controls and never send a matching release. Such an
+    /// event would become the "currently read" event and block every later press (#785).
+    private func isValidInput(_ event: OEHIDEvent) -> Bool {
+        if event.type == .keyboard {
+            return true
+        }
+        
+        // The event's own controller if it is already assigned to a player, otherwise the selected player's.
+        let eventPlayer = currentSystemBindings?.playerNumber(for: event) ?? 0
+        let player = eventPlayer != 0 ? eventPlayer : selectedPlayer
+        let handler = currentSystemBindings?.devicePlayerBindings(forPlayer: player)?.deviceHandler
+        
+        // No controller to check against: let the event through rather than block assignment.
+        guard let description = handler?.controllerDescription else {
+            return true
+        }
+        
+        let eventIdentifier = NSNumber(value: event.controlValueIdentifier)
+        let isKnownControlValue = description.controls.contains { control in
+            control.controlValues.contains { $0.valueIdentifier == eventIdentifier }
+        }
+        if !isKnownControlValue {
+            NSLog("Controller '%@' does not recognize (so will ignore) the event '%@'.", description.identifier, event)
+            return false
+        }
+        return true
+    }
+    
     private func register(_ event: OEHIDEvent) {
         // Ignore any off state events
         guard !event.hasOffState, let selectedKey = selectedKey else { return }
@@ -638,6 +677,12 @@ final class PrefControlsController: NSViewController {
         // Ignore keyboard events if the user hasn’t explicitly chosen to configure
         // keyboard bindings. See https://github.com/OpenEmu/OpenEmu/issues/403
         if event.type == .keyboard && !isKeyboardEventSelected {
+            return false
+        }
+        
+        // Ignore input the controller does not recognize. It is not stored as the read event, so it can't
+        // block the next real press.
+        if !isValidInput(event) {
             return false
         }
         

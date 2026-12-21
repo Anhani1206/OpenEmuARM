@@ -24,6 +24,34 @@
 #include "vpp.h"
 #include "cpu.h"
 
+Byte acc;
+ADDRESS pc;
+long clk;
+Byte itimer;
+Byte reg_pnt;
+Byte timer_on;
+Byte count_on;
+Byte psw;
+Byte sp;
+Byte p1;
+Byte p2;
+Byte xirq_pend;
+Byte tirq_pend;
+Byte t_flag;
+ADDRESS lastpc;
+ADDRESS A11;
+ADDRESS A11ff;
+Byte bs;
+Byte f0;
+Byte f1;
+Byte ac;
+Byte cy;
+Byte xirq_en;
+Byte tirq_en;
+Byte irq_ex;
+int master_count;
+
+
 #define push(d) {intRAM[sp++] = (d); if (sp > 23) sp = 8;}
 #define pull() (sp--, (sp < 8)?(sp=23):0, intRAM[sp])
 #define make_psw() {psw = (cy << 7) | ac | f0 | bs | 0x08; psw = psw | ((sp - 8) >> 1);}

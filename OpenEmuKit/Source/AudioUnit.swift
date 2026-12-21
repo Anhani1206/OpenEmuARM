@@ -28,10 +28,8 @@ import AVFoundation
 internal import os.log
 
 @objc(OEAudioUnit) final public class AudioUnit: AUAudioUnit {
-    // swiftlint:disable:next identifier_name
-    // swiftlint:disable:next identifier_name
+    // swiftlint:disable identifier_name
     @objc public static var kAudioUnitSubType_Emulator     = OSType(bitPattern: 0x65_6d_75_21) // emu!
-    // swiftlint:disable:next identifier_name
     @objc public static let kAudioUnitManufacturer_OpenEmu = OSType(bitPattern: 0x6f_65_6d_75) // oemu
     
     private static var isRegistered: Bool = {
@@ -152,7 +150,7 @@ internal import os.log
     
     // MARK: - AUAudioUnit (AUAudioUnitImplementation)
     
-    @usableFromInline final class InputData {
+    final class InputData {
         let pullInput: AURenderPullInputBlock?
         var timestamp: UnsafePointer<AudioTimeStamp>?
         let converter: UnsafePointer<Converter>
@@ -181,7 +179,7 @@ internal import os.log
                 ioNumberDataPackets.pointee = min(conv.inputFrameCount, ioNumberDataPackets.pointee)
                 
                 return inp.pullInput.unsafelyUnwrapped(&pullFlags,
-                                                               inp.timestamp.unsafelyUnwrapped,
+                                                       inp.timestamp.unsafelyUnwrapped,
                                                                ioNumberDataPackets.pointee,
                                                                0,
                                                                ioData)
@@ -204,10 +202,10 @@ internal import os.log
                 
                 data.timestamp = timestamp
                 var packetSize: UInt32 = frameCount
+                let userData = Unmanaged.passRetained(data).toOpaque()
+                defer { Unmanaged<InputData>.fromOpaque(userData).release() }
                 
-                let dataPointer = Unmanaged.passUnretained(data).toOpaque()
-                let res = AudioConverterFillComplexBuffer(converter.pointee.conv!, inOutDataProc, dataPointer, &packetSize, outputData, nil)
-                return res
+                return AudioConverterFillComplexBuffer(converter.pointee.conv!, inOutDataProc, userData, &packetSize, outputData, nil)
             }
         }
         
@@ -224,11 +222,9 @@ internal import os.log
             var pullFlags: AudioUnitRenderActionFlags = []
             return pullInput(&pullFlags, timestamp, frameCount, 0, outputData)
         }
-            // swiftlint:enable closure_parameter_position
     }
     
     @objc class CustomBus: AUAudioUnitBus {
-        // swiftlint:disable:next identifier_name
         var _format: AVAudioFormat
         
         override init(format: AVAudioFormat) throws {

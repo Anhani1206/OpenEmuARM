@@ -26,6 +26,14 @@ import Foundation
 internal import os.log
 import OpenEmuKitPrivate
 
+private final class WeakReference<Object: AnyObject>: @unchecked Sendable {
+    weak var value: Object?
+
+    init(_ value: Object) {
+        self.value = value
+    }
+}
+
 @objc public class OEXPCGameCoreManager: GameCoreManager {
     let serviceName: String
     let helperExecutableName: String
@@ -42,17 +50,12 @@ import OpenEmuKitPrivate
     
     var helperConnection: NSXPCConnection?
     var gameCoreOwnerProxy: OEThreadProxy?
-
-    private func installInvalidationHandler(on connection: NSXPCConnection) {
-        connection.invalidationHandler = { [weak self] in
-            self?.notifyGameCoreDidTerminate()
-        }
-    }
     
     public override func loadROM(completionHandler: @escaping StartupCompletionHandler) {
         guard let executableURL = executableURL
         else { fatalError("Missing XPC helper executable") }
 
+        let weakSelf = WeakReference(self)
         DispatchQueue.global(qos: .userInitiated).async {
             let cn: NSXPCConnection
             do {
@@ -70,7 +73,9 @@ import OpenEmuKitPrivate
 
             self.helperConnection = cn
 
-            self.installInvalidationHandler(on: cn)
+            cn.invalidationHandler = { [weakSelf] in
+                weakSelf.value?.notifyGameCoreDidTerminate()
+            }
 
             let proxy = OEThreadProxy(target: self.gameCoreOwner, thread: .main)
 
@@ -99,8 +104,8 @@ import OpenEmuKitPrivate
                             argumentIndex: 0,
                             ofReply: false)
 
+            // cheat search
             let memoryRegionClasses: NSSet = [NSDictionary.self, NSArray.self, NSString.self, NSNumber.self, NSData.self]
-            // The XPC API requires this bridged class set.
             // swiftlint:disable:next force_cast
             intf.setClasses(memoryRegionClasses as! Set<AnyHashable>,
                             for: #selector(OEGameCoreHelper.readableMemoryRegions(completionHandler:)),

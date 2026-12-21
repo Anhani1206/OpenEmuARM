@@ -25,11 +25,18 @@
 
 set -euo pipefail
 
+# This local release flow uses the authenticated Sentry CLI account. Build
+# tooling can export a stale SENTRY_AUTH_TOKEN that overrides that login.
+unset SENTRY_AUTH_TOKEN
+
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(dirname "$SCRIPT_DIR")"
 APPCAST="$REPO_ROOT/appcast.xml"
 DMG="$REPO_ROOT/Releases/OpenEmuARM.dmg"
 IDENTITY="Developer ID Application"
+TEAM_ID=$(security find-identity -v -p codesigning \
+  | sed -n 's/.*Developer ID Application:.*(\([A-Z0-9]*\)).*/\1/p' \
+  | head -1)
 
 die() { echo ""; echo "ERROR: $*" >&2; exit 1; }
 step() { echo ""; echo "══════════════════════════════════════"; echo "  $*"; echo "══════════════════════════════════════"; }
@@ -56,18 +63,18 @@ fi
 
 [ -n "$SIGN_UPDATE" ] || die "sign_update not found. Build the project in Xcode first to resolve the Sparkle package."
 echo "sign_update: $SIGN_UPDATE"
+[ -n "$TEAM_ID" ] || die "Developer ID team could not be read from the signing certificate."
 
 # ── Preflight checks ─────────────────────────────────────────────────────────
 step "Preflight checks"
 
 # Check notarytool credentials
-# Credentials are stored in keychain under the profile name "OpenEmu" from a prior run of:
-#   xcrun notarytool store-credentials OpenEmu --apple-id <id> --team-id AJC82Q6789 --password <app-specific-password>
+# Credentials are stored in keychain under the profile name "OpenEmu-Anhani".
 # App-specific passwords are generated at appleid.apple.com → Security → App-Specific Passwords.
 # If you see a 403 error here, a Developer Program agreement likely needs re-acceptance at
 # appstoreconnect.apple.com (look for a banner at the top of the page).
-xcrun notarytool history --keychain-profile "OpenEmu" &>/dev/null \
-  || die "No notarytool credentials found. Run: xcrun notarytool store-credentials OpenEmu --apple-id <id> --team-id AJC82Q6789 --password <app-specific-password>"
+xcrun notarytool history --keychain-profile "OpenEmu-Anhani" &>/dev/null \
+  || die "No notarytool credentials found under OpenEmu-Anhani. Follow docs/release-build-and-github-publishing.md to store your Apple ID, Team ID, and app-specific password in Keychain."
 echo "OK: notarytool credentials"
 
 # Check gh CLI
@@ -128,11 +135,11 @@ echo "OK: CFBundleVersion ($PLIST_BUILD_VERSION) matches next sparkle:version ($
 # ── 1. Archive ────────────────────────────────────────────────────────────────
 step "1/5  Archiving OpenEmu (Release)"
 
-ARCHIVE_PATH="$HOME/Library/Developer/Xcode/Archives/$(date +%Y-%m-%d)/OpenEmu-Silicon-$VERSION.xcarchive"
+ARCHIVE_PATH="$HOME/Library/Developer/Xcode/Archives/$(date +%Y-%m-%d)/OpenEmuARM-$VERSION.xcarchive"
 mkdir -p "$(dirname "$ARCHIVE_PATH")"
 
 xcodebuild archive \
-  -workspace "$REPO_ROOT/OpenEmu.xcworkspace" \
+  -workspace "$REPO_ROOT/OpenEmu-metal.xcworkspace" \
   -scheme OpenEmu \
   -configuration Release \
   -destination generic/platform=macOS \
@@ -143,24 +150,25 @@ xcodebuild archive \
   CURRENT_PROJECT_VERSION="$PLIST_BUILD_VERSION" \
   CODE_SIGN_IDENTITY="$IDENTITY" \
   CODE_SIGN_STYLE=Manual \
+  DEVELOPMENT_TEAM="$TEAM_ID" \
   ENABLE_HARDENED_RUNTIME=YES \
-  2>&1 | grep -E "^(Archive|error:|warning:|BUILD)" | tail -20
+  2>&1 | grep -E "(Archive|error:|warning:|BUILD)" | tail -20
 
 [ -d "$ARCHIVE_PATH" ] || die "Archive not found at expected path: $ARCHIVE_PATH"
 echo "Archive: $ARCHIVE_PATH"
 
-# ARMSX2 is built outside the main OpenEmu scheme. Stage it explicitly and
-# make its Homebrew dependencies portable before the notarization pipeline.
+# PCSX2 is built outside the main OpenEmu scheme. Stage the direct
+# PCSX2/ARMSX2 host explicitly before the notarization pipeline.
 step "Bundling portable PlayStation 2 core"
 
 APP_IN_ARCHIVE="$ARCHIVE_PATH/Products/Applications/OpenEmu.app"
-ARMSX2_DESTINATION="$APP_IN_ARCHIVE/Contents/PlugIns/Cores/ARMSX2.oecoreplugin"
+PCSX2_DESTINATION="$APP_IN_ARCHIVE/Contents/PlugIns/Cores/PCSX2.oecoreplugin"
 PS2_SYSTEM_PLUGIN="$APP_IN_ARCHIVE/Contents/PlugIns/Systems/PlayStation 2.oesystemplugin"
 
 # These core bundles are staged inside the app, then copied to Application
 # Support on first launch. This keeps a fresh installation independent of
 # appcasts and network access.
-BUNDLED_CORE_REFRESH_REVISION="${BUNDLED_CORE_REFRESH_REVISION:-20261015.1}"
+BUNDLED_CORE_REFRESH_REVISION="${BUNDLED_CORE_REFRESH_REVISION:-20261201.1}"
 
 stamp_bundled_core() {
   local core_path="$1"
@@ -190,6 +198,9 @@ stage_xcode_core() {
   if [ -n "${CORE_EXCLUDED_SOURCE_FILE_NAMES:-}" ]; then
     build_setting_args+=("EXCLUDED_SOURCE_FILE_NAMES=$CORE_EXCLUDED_SOURCE_FILE_NAMES")
   fi
+  if [ -n "${CORE_ENABLE_USER_SCRIPT_SANDBOXING:-}" ]; then
+    build_setting_args+=("ENABLE_USER_SCRIPT_SANDBOXING=$CORE_ENABLE_USER_SCRIPT_SANDBOXING")
+  fi
 
   local build_status=0
   local build_log="/tmp/OpenEmu-${scheme}-Release-build.log"
@@ -215,7 +226,7 @@ stage_xcode_core() {
       -isysroot "$(xcrun --sdk macosx --show-sdk-path)" \
       "$ppsspp_root/ext/glew/glew.c" -o "$glew_object"
     local link_line
-    link_line="$(sed -n '/clang++ -Xlinker -reproducible/ p' "$build_log" | tail -1)"
+    link_line="$(grep -F 'clang++ -Xlinker -reproducible' "$build_log" | tail -1 || true)"
     [ -n "$link_line" ] || die "PPSSPP linker command was not captured."
     link_line="$(printf '%s' "$link_line" | sed 's/^[[:space:]]*//; s# -Xlinker -no_adhoc_codesign# '"$glew_object"' -Xlinker -no_adhoc_codesign#')"
     (cd "$REPO_ROOT/PPSSPP/PPSSPP-Core" && eval "$link_line") \
@@ -280,7 +291,6 @@ FRAMEWORK_SEARCH_PATHS="$OPENEMU_BASE_PRODUCTS" \
 
 # The main application target only embeds the libretro bridge. Every native
 # core must therefore be built and staged explicitly for an offline DMG.
-# Pokémon Mini is intentionally absent from the offline distribution.
 NATIVE_CORE_SPECS=(
   "MAME|MAME|MAME"
   "Stella|Stella|Stella"
@@ -305,7 +315,8 @@ NATIVE_CORE_SPECS=(
   "BSNES|BSNES|BSNES"
   "VecXGL|VecXGL|VecXGL"
   "Potator-Core|Potator|Potator"
-  "DeSmuME/src/frontend/cocoa/DeSmuME (Latest)|DeSmuME|DeSmuME"
+  "DeSmuME/src/frontend/cocoa/DeSmuME (Latest).xcodeproj|DeSmuME|DeSmuME"
+  "PokeMini|PokeMini|PokeMini"
   "PPSSPP/PPSSPP-Core|PPSSPP|PPSSPP"
 )
 
@@ -316,6 +327,7 @@ for core_spec in "${NATIVE_CORE_SPECS[@]}"; do
   CORE_MACOS_DEPLOYMENT_TARGET=""
   HEADER_SEARCH_PATHS=""
   CORE_EXCLUDED_SOURCE_FILE_NAMES=""
+  CORE_ENABLE_USER_SCRIPT_SANDBOXING=""
   if [ "$core_bundle" = "PPSSPP" ]; then
     CORE_MACOS_DEPLOYMENT_TARGET="12.0"
     PPSSPP_ROOT="$REPO_ROOT/PPSSPP/PPSSPP-Core/ppsspp"
@@ -328,26 +340,48 @@ EOF
     HEADER_SEARCH_PATHS="$PPSSPP_ROOT/ext/glew $PPSSPP_ROOT/ext/openxr/include $PPSSPP_ROOT $PPSSPP_ROOT/Common $PPSSPP_ROOT/ext/libpng17 $PPSSPP_ROOT/ext/snappy $PPSSPP_ROOT/ext/glslang $PPSSPP_ROOT/ext/zstd/lib $PPSSPP_ROOT/ext/armips $PPSSPP_ROOT/ext/armips/ext/tinyformat $PPSSPP_ROOT/ext/armips/ext/filesystem/include $PPSSPP_ROOT/ffmpeg/macosx/universal/include $REPO_ROOT/OpenEmu/SystemPlugins/PSP $REPO_ROOT/OpenEmu-SDK"
     CORE_EXCLUDED_SOURCE_FILE_NAMES="gl3stub.c"
   fi
+  if [ "$core_scheme" = "DeSmuME" ] || [ "$core_bundle" = "PPSSPP" ]; then
+    CORE_ENABLE_USER_SCRIPT_SANDBOXING="NO"
+  fi
+  if [[ "$core_project" == *.xcodeproj ]]; then
+    core_project_path="$core_project"
+  else
+    core_project_path="$core_project/$core_scheme.xcodeproj"
+  fi
   FRAMEWORK_SEARCH_PATHS="$OPENEMU_BASE_PRODUCTS" \
     HEADER_SEARCH_PATHS="$HEADER_SEARCH_PATHS" \
     CORE_EXCLUDED_SOURCE_FILE_NAMES="$CORE_EXCLUDED_SOURCE_FILE_NAMES" \
-    stage_xcode_core "$core_project/$core_scheme.xcodeproj" "$core_scheme" "$core_bundle" "$core_derived_data"
+    stage_xcode_core "$core_project_path" "$core_scheme" "$core_bundle" "$core_derived_data"
 done
 
-CONFIGURATION=Release "$SCRIPT_DIR/build-armsx2-libretro-arm64.sh"
-ARMSX2_SOURCE="${DERIVED_DATA:-/tmp/OpenEmu-Shared-DD}/Build/Products/Release/ARMSX2.oecoreplugin"
+CONFIGURATION=Release "$SCRIPT_DIR/build-armsx2-core.sh"
+PCSX2_SOURCE="$REPO_ROOT/PCSX2/build/XcodeDerived/Build/Products/Release/PCSX2.oecoreplugin"
+[ -d "$PCSX2_SOURCE" ] || die "PCSX2 Release core was not produced."
+
+rm -rf "$PCSX2_DESTINATION"
+mkdir -p "$(dirname "$PCSX2_DESTINATION")"
+ditto "$PCSX2_SOURCE" "$PCSX2_DESTINATION"
+stamp_bundled_core "$PCSX2_DESTINATION"
+codesign --force --deep --sign - "$PCSX2_DESTINATION"
+codesign --verify --deep --strict "$PCSX2_DESTINATION" \
+  || die "PCSX2 core failed codesign verification."
+echo "OK: direct PCSX2 core staged in archive"
+
+# Keep the standalone ARMSX2 bundle shipped by the current Debug app too.
+step "Bundling standalone ARMSX2 core"
+ARMSX2_DERIVED_DATA="${ARMSX2_DERIVED_DATA:-/tmp/OpenEmu-ARMSX2-Release-DD}"
+CONFIGURATION=Release DERIVED_DATA="$ARMSX2_DERIVED_DATA" \
+  "$SCRIPT_DIR/build-armsx2-libretro-arm64.sh"
+ARMSX2_SOURCE="$ARMSX2_DERIVED_DATA/Build/Products/Release/ARMSX2.oecoreplugin"
+ARMSX2_DESTINATION="$APP_IN_ARCHIVE/Contents/PlugIns/Cores/ARMSX2.oecoreplugin"
 [ -d "$ARMSX2_SOURCE" ] || die "ARMSX2 Release core was not produced."
-
 rm -rf "$ARMSX2_DESTINATION"
-mkdir -p "$(dirname "$ARMSX2_DESTINATION")"
 ditto "$ARMSX2_SOURCE" "$ARMSX2_DESTINATION"
-"$SCRIPT_DIR/bundle-armsx2-dependencies.sh" "$ARMSX2_DESTINATION"
 stamp_bundled_core "$ARMSX2_DESTINATION"
-
-if otool -L "$ARMSX2_DESTINATION/Contents/Resources/armsx2_libretro.dylib" | grep -q '/opt/homebrew'; then
-  die "ARMSX2 still references Homebrew after bundling."
-fi
-echo "OK: portable ARMSX2 core staged in archive"
+codesign --force --deep --sign - "$ARMSX2_DESTINATION"
+codesign --verify --deep --strict "$ARMSX2_DESTINATION" \
+  || die "ARMSX2 core failed codesign verification."
+echo "OK: standalone ARMSX2 core staged in archive"
 
 # FBNeo is built outside the OpenEmu application target as well. Without this
 # step a clean Release archive contains the app but loses the native Arcade
@@ -414,6 +448,98 @@ codesign --verify --deep --strict "$GEOLITH_DESTINATION" \
   || die "Geolith core failed codesign verification."
 echo "OK: portable Geolith core staged in archive"
 
+# Azahar is distributed as a self-contained libretro plugin. The bridge stays
+# inside the app, while the official arm64 Azahar dylib travels inside this
+# core bundle, so a fresh install does not depend on RetroArch.
+step "Bundling portable Azahar core"
+
+AZAHAR_DERIVED_DATA="${AZAHAR_DERIVED_DATA:-/tmp/OpenEmu-Azahar-DD}"
+OPENEMU_LIBRETRO_BRIDGE="$APP_IN_ARCHIVE/Contents/PlugIns/OpenEmuLibretroBridge.oecoreplugin/Contents/MacOS/OpenEmuLibretroBridge" \
+  DERIVED_DATA="$AZAHAR_DERIVED_DATA" \
+  "$SCRIPT_DIR/build-azahar-openemu-arm64.sh"
+AZAHAR_SOURCE="$AZAHAR_DERIVED_DATA/Build/Products/Release/Azahar.oecoreplugin"
+AZAHAR_DESTINATION="$APP_IN_ARCHIVE/Contents/PlugIns/Cores/Azahar.oecoreplugin"
+
+[ -d "$AZAHAR_SOURCE" ] || die "Azahar Release core was not produced."
+rm -rf "$AZAHAR_DESTINATION"
+mkdir -p "$(dirname "$AZAHAR_DESTINATION")"
+ditto "$AZAHAR_SOURCE" "$AZAHAR_DESTINATION"
+stamp_bundled_core "$AZAHAR_DESTINATION"
+codesign --force --deep --sign - "$AZAHAR_DESTINATION"
+codesign --verify --deep --strict "$AZAHAR_DESTINATION" \
+  || die "Azahar core failed codesign verification."
+echo "OK: portable Azahar core staged in archive"
+
+step "Updating app-bundled cores to v1.7.0"
+"$SCRIPT_DIR/embed-cores-v170.sh" "$APP_IN_ARCHIVE"
+
+# The v1.7.0 core set also contains a PCSX2 bundle. Keep the Release build
+# produced from this checkout, which includes this branch's ARMSX2 changes.
+[ -d "$PCSX2_SOURCE" ] || die "PCSX2 Release core is missing after core updates."
+rm -rf "$PCSX2_DESTINATION"
+ditto "$PCSX2_SOURCE" "$PCSX2_DESTINATION"
+stamp_bundled_core "$PCSX2_DESTINATION"
+codesign --force --deep --sign - "$PCSX2_DESTINATION"
+codesign --verify --deep --strict "$PCSX2_DESTINATION" \
+  || die "PCSX2 core failed codesign verification after core updates."
+
+# Stage the Pokémon Mini system plugin alongside its core. The project keeps
+# this plugin outside the main app target, so archive builds need this step.
+step "Bundling Pokémon Mini system plugin"
+POKEMINI_SOURCE="$REPO_ROOT/OpenEmu/SystemPlugins/Pokemon mini"
+POKEMINI_BUNDLE="$APP_IN_ARCHIVE/Contents/PlugIns/Systems/Pokemon mini.oesystemplugin"
+POKEMINI_RESOURCES="$POKEMINI_BUNDLE/Contents/Resources"
+POKEMINI_EXECUTABLE="$POKEMINI_BUNDLE/Contents/MacOS/Pokemon mini"
+POKEMINI_DERIVED_DATA="${POKEMINI_DERIVED_DATA:-/tmp/OpenEmu-PokeMini-Release}"
+
+[ -d "$POKEMINI_SOURCE" ] || die "PokeMini system plugin source is missing."
+rm -rf "$POKEMINI_BUNDLE"
+mkdir -p "$POKEMINI_RESOURCES" "$(dirname "$POKEMINI_EXECUTABLE")" "$POKEMINI_DERIVED_DATA/module-cache"
+xcrun clang -bundle -fobjc-arc -fmodules \
+  -arch arm64 -mmacosx-version-min=11.0 \
+  -F"$APP_IN_ARCHIVE/Contents/Frameworks" \
+  -I"$REPO_ROOT/OpenEmu-SDK" -I"$REPO_ROOT/OpenEmu-SDK/OpenEmuSystem" -I"$POKEMINI_SOURCE" \
+  "$POKEMINI_SOURCE/OEPMSystemResponder.m" \
+  -framework OpenEmuSystem -framework Cocoa \
+  -o "$POKEMINI_EXECUTABLE"
+cp "$POKEMINI_SOURCE/Keyboard-Mappings.plist" "$POKEMINI_RESOURCES/"
+cp "$POKEMINI_SOURCE/Controller-Mappings.plist" "$POKEMINI_RESOURCES/"
+cp "$POKEMINI_SOURCE/Controller-Preferences.plist" "$POKEMINI_RESOURCES/"
+CLANG_MODULE_CACHE_PATH="$POKEMINI_DERIVED_DATA/module-cache" xcrun actool \
+  "$POKEMINI_SOURCE/Images.xcassets" --compile "$POKEMINI_RESOURCES" \
+  --platform macosx --minimum-deployment-target 11.0 \
+  --output-partial-info-plist "$POKEMINI_DERIVED_DATA/assets.plist" >/dev/null
+cp "$POKEMINI_SOURCE/Pokemon mini-Info.plist" "$POKEMINI_BUNDLE/Contents/Info.plist"
+/usr/libexec/PlistBuddy -c "Set :CFBundleExecutable Pokemon mini" "$POKEMINI_BUNDLE/Contents/Info.plist"
+/usr/libexec/PlistBuddy -c "Set :CFBundleIdentifier org.openemu.PokemonMini" "$POKEMINI_BUNDLE/Contents/Info.plist"
+/usr/libexec/PlistBuddy -c "Set :CFBundleName Pokemon mini" "$POKEMINI_BUNDLE/Contents/Info.plist"
+/usr/libexec/PlistBuddy -c "Set :CFBundlePackageType BNDL" "$POKEMINI_BUNDLE/Contents/Info.plist"
+/usr/libexec/PlistBuddy -c "Set :CFBundleDevelopmentRegion en" "$POKEMINI_BUNDLE/Contents/Info.plist"
+codesign --force --deep --sign - "$POKEMINI_BUNDLE"
+codesign --verify --deep --strict "$POKEMINI_BUNDLE" \
+  || die "Pokémon Mini system plugin failed codesign verification."
+
+# Check the complete offline core inventory before notarization. RetroArch
+# arcade wrappers are user-installed external cores and are not shipped here.
+EXPECTED_CORE_BUNDLES=(
+  "4DO" "ARMSX2" "Azahar" "Atari800" "Bliss" "BSNES" "CrabEmu" "DeSmuME"
+  "Dolphin" "FBNeo" "FCEU" "Flycast"
+  "Gambatte" "GenesisPlus" "Geolith" "JollyCV" "MAME"
+  "Mednafen" "Mupen64Plus" "Nestopia"
+  "O2EM" "Opera-RetroArch" "PCSX2" "Picodrive" "PokeMini" "Potator"
+  "ProSystem" "PPSSPP" "SNES9x" "Stella" "VecXGL" "VICE"
+  "VirtualJaguar" "blueMSX" "mGBA"
+)
+CORE_PLUGIN_DIR="$APP_IN_ARCHIVE/Contents/PlugIns/Cores"
+for core_bundle in "${EXPECTED_CORE_BUNDLES[@]}"; do
+  [ -d "$CORE_PLUGIN_DIR/$core_bundle.oecoreplugin" ] \
+    || die "Expected core is missing from Release app: $core_bundle"
+done
+ACTUAL_CORE_COUNT=$(find "$CORE_PLUGIN_DIR" -maxdepth 1 -type d -name '*.oecoreplugin' | wc -l | tr -d ' ')
+[ "$ACTUAL_CORE_COUNT" = "${#EXPECTED_CORE_BUNDLES[@]}" ] \
+  || die "Unexpected core count in Release app: found $ACTUAL_CORE_COUNT, expected ${#EXPECTED_CORE_BUNDLES[@]}"
+echo "OK: all ${#EXPECTED_CORE_BUNDLES[@]} expected cores and Pokémon Mini system plugin are bundled"
+
 # ── 1.5. Verify and upload dSYMs to Sentry ────────────────────────────────────
 step "Verifying and uploading dSYMs to Sentry (symbolicated crash reports)"
 
@@ -429,6 +555,13 @@ if [ -n "$DERIVED_DATA" ]; then
   # Includes dSYMs supplied by binary dependencies such as Sentry's xcframework.
   SYMBOL_ARGS+=(--dsym-root "$DERIVED_DATA")
 fi
+# Standalone cores and the bundled Pokémon mini system plugin do not all
+# produce Xcode dSYM bundles. Generate UUID-matching fallbacks for these app
+# binaries so the release can still upload every shipped binary to Sentry.
+SYMBOL_ARGS+=(
+  --fallback-dsym '/PlugIns/Cores/'
+  --fallback-dsym '/PlugIns/Systems/Pokemon mini\.oesystemplugin/'
+)
 
 "$SCRIPT_DIR/verify-sentry-symbols.sh" "${SYMBOL_ARGS[@]}"
 
@@ -563,7 +696,7 @@ else
   echo "Creating draft release $TAG..."
   gh release create "$TAG" "$DMG" \
     --repo Anhani1206/OpenEmuARM \
-    --title "OpenEmu-Silicon $VERSION" \
+    --title "OpenEmuARM $VERSION" \
     --draft \
     "${GH_NOTES_ARGS[@]}"
 fi

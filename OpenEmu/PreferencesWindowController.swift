@@ -58,6 +58,7 @@ final class PreferencesWindowController: NSWindowController {
         
         super.windowDidLoad()
         window?.level = .normal // Settings window behaves like a normal window (not always on top)
+        window?.styleMask.insert(.resizable)
         
         preferencesTabViewController = PreferencesTabViewController()
         window?.contentViewController = preferencesTabViewController
@@ -170,7 +171,7 @@ final class PreferencesTabViewController: NSTabViewController {
             PrefCoresController(),
             PrefBiosController(),
             PrefCloudSyncController(),
-            PrefScreenScraperController(),
+            PrefArtworkProvidersController(),
             PrefRetroAchievementsController()
         ]
         

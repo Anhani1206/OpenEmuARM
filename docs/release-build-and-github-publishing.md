@@ -8,7 +8,7 @@ Guia para repetir o processo em outro Mac/Xcode. Os comandos abaixo devem ser ex
 cd ~/Documents/GitHub/OpenEmuARM
 git status
 git branch --show-current
-xcodebuild -list -workspace OpenEmu.xcworkspace
+xcodebuild -list -workspace OpenEmu-metal.xcworkspace
 ```
 
 Confirme que o workspace contém o scheme `OpenEmu`. Não misture esta cópia com o worktree da versão 3.0.
@@ -16,7 +16,7 @@ Confirme que o workspace contém o scheme `OpenEmu`. Não misture esta cópia co
 Abra o workspace no Xcode:
 
 ```bash
-open OpenEmu.xcworkspace
+open OpenEmu-metal.xcworkspace
 ```
 
 Resolva primeiro qualquer alteração local inesperada. Não faça `reset --hard` sem criar uma cópia de segurança.
@@ -28,20 +28,25 @@ Os arquivos secretos devem ser gerados apenas a partir dos templates:
 ```bash
 cp OpenEmu/ScreenScraperDevCredentials.template.swift OpenEmu/ScreenScraperDevCredentials.swift
 cp OpenEmu/OEGoogleDriveSecrets.template.swift OpenEmu/OEGoogleDriveSecrets.swift
+cp OpenEmu/CheatWorksSecrets.template.swift OpenEmu/CheatWorksSecrets.swift
 ```
+
+If you have a CheatWorks client token, replace the placeholder in
+`OpenEmu/CheatWorksSecrets.swift`. That file is ignored by Git and must never be
+committed. The placeholder builds successfully but does not enable CheatWorks.
 
 No Xcode, faça uma build Debug ou abra o projeto e aguarde o Swift Package Manager resolver o Sparkle. Isso disponibiliza o `sign_update` usado na assinatura EdDSA.
 
 Para notarização, o perfil de credenciais deve existir no Keychain:
 
 ```bash
-xcrun notarytool history --keychain-profile OpenEmu
+xcrun notarytool history --keychain-profile OpenEmu-Anhani
 ```
 
 Se necessário, crie-o usando o Apple ID correto, Team ID e uma senha específica de app gerada em `appleid.apple.com`:
 
 ```bash
-xcrun notarytool store-credentials OpenEmu \
+xcrun notarytool store-credentials OpenEmu-Anhani \
   --apple-id "SEU_APPLE_ID" \
   --team-id "SEU_TEAM_ID"
 ```
@@ -66,7 +71,7 @@ Faça uma build Debug antes do Release para testar a janela What’s New, os cor
 
 ```bash
 xcodebuild \
-  -workspace OpenEmu.xcworkspace \
+  -workspace OpenEmu-metal.xcworkspace \
   -scheme OpenEmu \
   -configuration Debug \
   -destination 'platform=macOS,arch=arm64' \

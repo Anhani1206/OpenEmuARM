@@ -113,7 +113,7 @@ stage_updated_core() {
 stamp_core() {
     local plist="$1/Contents/Info.plist"
     /usr/libexec/PlistBuddy -c "Delete :OEBundledCoreRefreshRevision" "$plist" 2>/dev/null || true
-    /usr/libexec/PlistBuddy -c "Add :OEBundledCoreRefreshRevision string 20261015.1" "$plist"
+    /usr/libexec/PlistBuddy -c "Add :OEBundledCoreRefreshRevision string 20261201.1" "$plist"
 }
 
 OPENEMU_SDK_DERIVED_DATA="${OPENEMU_SDK_DERIVED_DATA:-$DERIVED_ROOT/OpenEmu-SDK}"
@@ -289,9 +289,9 @@ if [ -n "$UPDATED_CORE_BUNDLE_DIR" ]; then
     done
 fi
 
-echo "building: ARMSX2"
-CONFIGURATION=Release DERIVED_DATA="$DERIVED_ROOT/ARMSX2" "$SCRIPT_DIR/build-armsx2-libretro-arm64.sh"
-stage_core "$DERIVED_ROOT/ARMSX2/Build/Products/Release/ARMSX2.oecoreplugin" "ARMSX2"
+echo "building: PCSX2"
+CONFIGURATION=Release "$SCRIPT_DIR/build-armsx2-core.sh"
+stage_core "$REPO_ROOT/PCSX2/build/XcodeDerived/Build/Products/Release/PCSX2.oecoreplugin" "PCSX2"
 
 echo "building: FBNeo"
 CONFIGURATION=Release DERIVED_DATA="$DERIVED_ROOT/FBNeo" "$SCRIPT_DIR/build-fbneo-openemu-arm64.sh"
@@ -307,7 +307,17 @@ OPENEMU_LIBRETRO_BRIDGE="$BRIDGE" DERIVED_DATA="$DERIVED_ROOT/Geolith" \
     "$SCRIPT_DIR/build-geolith-openemu-arm64.sh"
 stage_core "$DERIVED_ROOT/Geolith/Build/Products/Release/Geolith.oecoreplugin" "Geolith"
 
+echo "building: Azahar"
+OPENEMU_LIBRETRO_BRIDGE="$BRIDGE" \
+    AZAHAR_DERIVED_DATA="$DERIVED_ROOT/Azahar" \
+    DERIVED_DATA="$DERIVED_ROOT/Azahar" \
+    "$SCRIPT_DIR/build-azahar-openemu-arm64.sh"
+stage_core "$DERIVED_ROOT/Azahar/Build/Products/Release/Azahar.oecoreplugin" "Azahar"
+
 stage_pokemini_system_plugin
+
+echo "updating embedded cores: OpenEmu-Silicon v1.7.0"
+"$SCRIPT_DIR/embed-cores-v170.sh" "$APP"
 
 # Some vendored support frameworks ship as universal binaries even when every
 # OpenEmu target is built for arm64. Remove only their unused Intel slice from

@@ -267,7 +267,8 @@ final class GameWindowController: NSWindowController {
         // cannot be further de-/increased at min/max scale if snap resizing is enabled.
         
         // Exempt NDS where changing the screen configuration from the display mode menu causes issues FIXME:
-        if gameDocument?.systemIdentifier == "openemu.system.nds" {
+        if gameDocument?.systemIdentifier == "openemu.system.nds" ||
+           gameDocument?.systemIdentifier == "openemu.system.3ds" {
             return
         }
         
@@ -300,26 +301,38 @@ final class GameWindowController: NSWindowController {
     func fullScreenContentSizeForScreen(_ screen: NSScreen) -> CGSize {
         var screenSize = screen.frame.size
         if #available(macOS 12.0, *) {
-            let safeAreaInsets = screen.safeAreaInsets
-            if safeAreaInsets.top > 0 {
-                // HACK(sgc): only adjust if there is an integrated camera inset
-                let ss = screen.frame.size
-                screenSize = CGSize(width: ss.width - (safeAreaInsets.left + safeAreaInsets.right),
-                                    height: ss.height - (safeAreaInsets.top + safeAreaInsets.bottom + Self.extraMarginForFullScreenWithSafeArea))
-            }
+            screenSize = Self.fullScreenContentSize(screenSize: screen.frame.size, safeAreaInsets: screen.safeAreaInsets)
         }
         return screenSize
     }
+
+    static func fullScreenContentSize(screenSize: CGSize, safeAreaInsets: NSEdgeInsets) -> CGSize {
+        guard safeAreaInsets.top > 0 else { return screenSize }
+        return CGSize(width: screenSize.width - (safeAreaInsets.left + safeAreaInsets.right),
+                      height: screenSize.height - (safeAreaInsets.top + safeAreaInsets.bottom + extraMarginForFullScreenWithSafeArea))
+    }
     
     func fullScreenWindowFrameForScreen(_ screen: NSScreen) -> NSRect {
-        var screenFrame = screen.frame
         if #available(macOS 12.0, *) {
-            // adjust frame based on insets
-            let safeArea = screen.safeAreaInsets;
-            screenFrame.origin = screenFrame.origin.applying(.identity.translatedBy(x: safeArea.left, y: safeArea.top))
-            screenFrame.size   = fullScreenContentSizeForScreen(screen)
+            return Self.fullScreenWindowFrame(screenFrame: screen.frame, safeAreaInsets: screen.safeAreaInsets)
         }
-        return screenFrame
+        return screen.frame
+    }
+
+    static func fullScreenFillSize(available: CGSize, gameSize: CGSize, fillsAllRoom: Bool) -> CGSize {
+        if fillsAllRoom { return available }
+        if available.width / available.height >= gameSize.width / gameSize.height {
+            return CGSize(width: gameSize.width * available.height / gameSize.height, height: available.height)
+        }
+        return CGSize(width: available.width, height: gameSize.height * available.width / gameSize.width)
+    }
+
+    static func fullScreenWindowFrame(screenFrame: NSRect, safeAreaInsets: NSEdgeInsets) -> NSRect {
+        guard safeAreaInsets.top > 0 else { return screenFrame }
+        let size = fullScreenContentSize(screenSize: screenFrame.size, safeAreaInsets: safeAreaInsets)
+        return NSRect(x: screenFrame.origin.x + safeAreaInsets.left,
+                      y: screenFrame.origin.y + safeAreaInsets.bottom,
+                      width: size.width, height: size.height)
     }
     
     /// A size with the same aspect ratio as the game document, matching the screen size in one dimension.
@@ -328,28 +341,11 @@ final class GameWindowController: NSWindowController {
             return .zero
         }
         
-        // Exempt NDS because defaultScreenSize is not updated after changing the screen configuration from the display mode menu FIXME:
-        if gameDocument.systemIdentifier == "openemu.system.nds" {
-            return screen.frame.size
-        }
-        
         let screenSize = fullScreenContentSizeForScreen(screen)
-        
         let gameSize = gameDocument.gameViewController.defaultScreenSize
-        var newSize = OEIntSize()
-        
-        // pillarboxed or no border
-        if screenSize.width / screenSize.height - gameSize.width / gameSize.height >= 0 {
-            newSize.height = Int32(screenSize.height)
-            newSize.width = Int32(round(gameSize.width * screenSize.height / gameSize.height))
-        }
-        // letterboxed
-        else {
-            newSize.width = Int32(screenSize.width)
-            newSize.height = Int32(round(gameSize.height * screenSize.width / gameSize.width))
-        }
-        
-        return CGSizeFromOEIntSize(newSize)
+        return Self.fullScreenFillSize(available: screenSize,
+                                       gameSize: gameSize,
+                                       fillsAllRoom: gameDocument.systemIdentifier == "openemu.system.nds")
     }
     
     // MARK: - Actions

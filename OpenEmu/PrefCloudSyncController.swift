@@ -57,6 +57,10 @@ final class PrefCloudSyncController: NSViewController {
     private let bkRemoveButton    = NSButton()
     private let bkLastSyncedLabel = NSTextField(labelWithString: "")
     private let bkNoteLabel       = NSTextField(wrappingLabelWithString: "")
+    private let artworkHeaderLabel = NSTextField(labelWithString: "Artwork Backup")
+    private let artworkScopePopup = NSPopUpButton(frame: .zero, pullsDown: false)
+    private let restoreArtworkButton = NSButton()
+    private let artworkBackupStatusLabel = NSTextField(wrappingLabelWithString: "")
     private var bkStatusToken: NSObjectProtocol?
     
     private lazy var dateFormatter: DateFormatter = {
@@ -80,7 +84,7 @@ final class PrefCloudSyncController: NSViewController {
     // MARK: - Lifecycle
     
     override func loadView() {
-        view = NSView(frame: NSRect(x: 0, y: 0, width: 468, height: 320))
+        view = NSView(frame: NSRect(x: 0, y: 0, width: 468, height: 430))
         buildUI()
     }
     
@@ -205,6 +209,33 @@ final class PrefCloudSyncController: NSViewController {
         bkNoteLabel.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(bkNoteLabel)
 
+        artworkHeaderLabel.font = .boldSystemFont(ofSize: 15)
+        artworkHeaderLabel.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(artworkHeaderLabel)
+
+        artworkScopePopup.addItems(withTitles: ["Don't back up artwork", "Pinned picks and history", "All artwork"])
+        artworkScopePopup.item(at: 0)?.tag = OEArtworkBackup.Scope.off.rawValue
+        artworkScopePopup.item(at: 1)?.tag = OEArtworkBackup.Scope.pinnedAndHistory.rawValue
+        artworkScopePopup.item(at: 2)?.tag = OEArtworkBackup.Scope.everything.rawValue
+        artworkScopePopup.selectItem(withTag: OEArtworkBackup.configuredScope.rawValue)
+        artworkScopePopup.target = self
+        artworkScopePopup.action = #selector(artworkScopeChanged)
+        artworkScopePopup.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(artworkScopePopup)
+
+        restoreArtworkButton.title = "Restore Artwork from Backup"
+        restoreArtworkButton.bezelStyle = .rounded
+        restoreArtworkButton.target = self
+        restoreArtworkButton.action = #selector(restoreArtwork)
+        restoreArtworkButton.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(restoreArtworkButton)
+
+        artworkBackupStatusLabel.stringValue = "Artwork backup only adds files. Restore never replaces a picture; conflicting copies are kept side by side."
+        artworkBackupStatusLabel.font = .systemFont(ofSize: 11)
+        artworkBackupStatusLabel.textColor = .secondaryLabelColor
+        artworkBackupStatusLabel.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(artworkBackupStatusLabel)
+
         // ── Layout ───────────────────────────────────────────────────
         NSLayoutConstraint.activate([
             bkHeaderLabel.topAnchor.constraint(equalTo: view.topAnchor, constant: 24),
@@ -241,6 +272,18 @@ final class PrefCloudSyncController: NSViewController {
             bkNoteLabel.topAnchor.constraint(equalTo: bkLastSyncedLabel.bottomAnchor, constant: 8),
             bkNoteLabel.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 36),
             bkNoteLabel.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -36),
+
+            artworkHeaderLabel.topAnchor.constraint(equalTo: bkNoteLabel.bottomAnchor, constant: 22),
+            artworkHeaderLabel.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 36),
+            artworkHeaderLabel.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -36),
+            artworkScopePopup.topAnchor.constraint(equalTo: artworkHeaderLabel.bottomAnchor, constant: 10),
+            artworkScopePopup.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 34),
+            restoreArtworkButton.centerYAnchor.constraint(equalTo: artworkScopePopup.centerYAnchor),
+            restoreArtworkButton.leadingAnchor.constraint(equalTo: artworkScopePopup.trailingAnchor, constant: 8),
+            artworkBackupStatusLabel.topAnchor.constraint(equalTo: artworkScopePopup.bottomAnchor, constant: 10),
+            artworkBackupStatusLabel.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 36),
+            artworkBackupStatusLabel.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -36),
+            artworkBackupStatusLabel.bottomAnchor.constraint(lessThanOrEqualTo: view.bottomAnchor, constant: -20),
         ])
     }
     
@@ -339,6 +382,42 @@ final class PrefCloudSyncController: NSViewController {
             bkLastSyncedLabel.stringValue = "No backup yet"
         } else {
             bkLastSyncedLabel.stringValue = ""
+        }
+    }
+
+    @objc private func artworkScopeChanged() {
+        OEArtworkBackup.configuredScope = OEArtworkBackup.Scope(rawValue: artworkScopePopup.selectedTag()) ?? .pinnedAndHistory
+        if let result = OEFolderBackupManager.shared.backUpArtwork() {
+            switch result {
+            case .success(let report):
+                artworkBackupStatusLabel.stringValue = "Backed up \(report.copied) picture(s); \(report.keptBoth) conflicting copy/copies were kept alongside the existing files."
+            case .failure(.overlapping):
+                artworkBackupStatusLabel.stringValue = "The artwork and backup folders overlap. Choose a separate backup folder."
+            case .failure:
+                artworkBackupStatusLabel.stringValue = "Artwork backup could not finish. Existing files were left in place."
+            }
+        } else {
+            artworkBackupStatusLabel.stringValue = "Choose a backup folder above to back up artwork."
+        }
+    }
+
+    @objc private func restoreArtwork() {
+        restoreArtworkButton.isEnabled = false
+        artworkBackupStatusLabel.stringValue = "Restoring artwork…"
+        OEFolderBackupManager.shared.restoreArtwork { [weak self] result in
+            guard let self = self else { return }
+            self.restoreArtworkButton.isEnabled = true
+            switch result {
+            case .success(let report):
+                self.artworkBackupStatusLabel.stringValue = "Restored \(report.copied) picture(s); \(report.keptBoth) conflicting copies were kept alongside yours. Nothing was replaced."
+                Task { @MainActor in OEBigPictureArt.shared.reset() }
+            case .failure(.nothingToRestore):
+                self.artworkBackupStatusLabel.stringValue = "There is no artwork in the backup folder yet."
+            case .failure(.overlapping):
+                self.artworkBackupStatusLabel.stringValue = "The artwork and backup folders overlap, so there is nothing to copy."
+            case .failure:
+                self.artworkBackupStatusLabel.stringValue = "Restore stopped before finishing. Nothing was replaced; run it again to continue."
+            }
         }
     }
 

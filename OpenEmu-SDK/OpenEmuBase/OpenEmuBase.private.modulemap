@@ -1,0 +1,6 @@
+framework module OpenEmuBase {
+    explicit module OpenEmuBasePrivate {
+        header "OEPropertyList.h"
+        export *
+    }
+}

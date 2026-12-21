@@ -2,14 +2,6 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<key>OEBundledCoreRefreshRevision</key>
-	<string>20260822.2</string>
-	<key>NSRequiresAquaSystemAppearance</key>
-	<false/>
-	<key>NSSupportsAutomaticGraphicsSwitching</key>
-	<true/>
-	<key>NSMicrophoneUsageDescription</key>
-	<string>DeSmuME requires your host microphone to emulate the NDS microphone.</string>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>English</string>
 	<key>CFBundleDocumentTypes</key>
@@ -240,7 +232,7 @@
 	<key>CFBundleIconFile</key>
 	<string>AppIcon_DeSmuME</string>
 	<key>CFBundleIdentifier</key>
-	<string>org.desmume.DeSmuME</string>
+	<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
@@ -261,8 +253,16 @@
 	<string>Copyright ©2007-2022 DeSmuME Team. All rights reserved.</string>
 	<key>NSMainNibFile</key>
 	<string>MainMenu</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>DeSmuME requires your host microphone to emulate the NDS microphone.</string>
 	<key>NSPrincipalClass</key>
 	<string>NSApplication</string>
+	<key>NSRequiresAquaSystemAppearance</key>
+	<false/>
+	<key>NSSupportsAutomaticGraphicsSwitching</key>
+	<true/>
+	<key>OEBundledCoreRefreshRevision</key>
+	<string>20260822.2</string>
 	<key>UTExportedTypeDeclarations</key>
 	<array>
 		<dict>

@@ -27,7 +27,7 @@ import OpenEmuShaders
 import OpenEmuBase
 
 final class MTLGameRenderer: GameRenderer {
-    var surfaceSize: OEIntSize { gameCore.bufferSize }
+    var surfaceSize: OEIntSize { allocatedSurfaceSize ?? gameCore.bufferSize }
     let gameCore: OEGameCore
     private(set) var renderTexture: MTLTexture?
     
@@ -35,6 +35,9 @@ final class MTLGameRenderer: GameRenderer {
     private let converter: MTLPixelConverter
     private var buffer: PixelBuffer!
     private var texture: MTLTexture!
+    private var allocatedSurfaceSize: OEIntSize?
+    private var allocatedBytesPerRow: Int?
+    private var allocatedPixelFormat: OEMTLPixelFormat?
     
     init(withDevice device: MTLDevice, gameCore: OEGameCore) throws {
         self.device      = device
@@ -51,26 +54,30 @@ final class MTLGameRenderer: GameRenderer {
             fatalError("Invalid pixel format")
         }
 
-        // bufferSize is fixed for 2D, so doesn't need to be reallocated.
-        if buffer == nil {
-            let bufferSize  = gameCore.bufferSize
-            let bytesPerRow = gameCore.bytesPerRow
-
-            buffer = PixelBuffer.makeBuffer(withDevice: device,
+        let bufferSize = gameCore.bufferSize
+        let bytesPerRow = gameCore.bytesPerRow
+        if buffer == nil || allocatedSurfaceSize != bufferSize ||
+            allocatedBytesPerRow != bytesPerRow || allocatedPixelFormat != pf {
+            var newBuffer = PixelBuffer.makeBuffer(withDevice: device,
                     converter: converter,
                     format: pf,
                     height: Int(bufferSize.height),
                     bytesPerRow: bytesPerRow)
 
-            let buf = UnsafeMutableRawPointer(mutating: gameCore.getVideoBuffer(withHint: buffer.contents))
-            if buf != buffer.contents {
-                buffer = PixelBuffer.makeBuffer(withDevice: device,
+            let coreBuffer = UnsafeMutableRawPointer(mutating: gameCore.getVideoBuffer(withHint: newBuffer.contents))
+            if coreBuffer != newBuffer.contents {
+                newBuffer = PixelBuffer.makeBuffer(withDevice: device,
                         converter: converter,
                         format: pf,
                         height: Int(bufferSize.height),
                         bytesPerRow: bytesPerRow,
-                        bytes: buf)
+                        bytes: coreBuffer)
             }
+
+            buffer = newBuffer
+            allocatedSurfaceSize = bufferSize
+            allocatedBytesPerRow = bytesPerRow
+            allocatedPixelFormat = pf
         }
 
         guard let buffer = buffer else {

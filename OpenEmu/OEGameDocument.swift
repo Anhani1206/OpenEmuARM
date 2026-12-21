@@ -221,6 +221,10 @@ final class OEGameDocument: NSDocument {
     static func clampedSaturation(_ value: Float) -> Float {
         return max(0.5, min(3.0, value))
     }
+
+    static func clampedVolume(_ value: Float) -> Float {
+        return max(0.0, min(1.0, value))
+    }
     
     static func clampedGamma(_ value: Float) -> Float {
         return max(0.5, min(2.0, value))
@@ -692,13 +696,13 @@ final class OEGameDocument: NSDocument {
 
             self.gameCoreManager?.stopEmulation(completionHandler: completeClose)
 
-            // ARMSX2 can leave its helper-side stop completion pending while
+            // PCSX2 can leave its engine threads finishing after stop is requested;
             // its renderer threads finish shutting down. Do not require a
             // second Quit Game click to close the document in that case.
             if self.systemIdentifier == "openemu.system.ps2" {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
                     guard !closeWasCompleted else { return }
-                    NSLog("[QuitTrace] ARMSX2 stop timeout; completing document close")
+                    NSLog("[QuitTrace] PCSX2 stop timeout; completing document close")
                     completeClose()
                 }
             }
@@ -971,11 +975,11 @@ final class OEGameDocument: NSDocument {
             }
         }
 
-        // ARMSX2 declares its PS2 BIOS files but does not opt into the normal
+        // PCSX2 declares its PS2 BIOS files but does not opt into the normal
         // required-files flag. Check them here so a missing BIOS is explained
         // before the emulator reports the less useful "could not load ROM".
         if systemPlugin.systemIdentifier == "openemu.system.ps2",
-           corePlugin.bundleIdentifier == "org.openemu.ARMSX2",
+           corePlugin.bundleIdentifier == "org.openemu.PCSX2",
            let requiredFiles = corePlugin.requiredFiles(forSystemIdentifier: systemPlugin.systemIdentifier) {
             return BIOSFile.requiredFilesAvailable(forSystemIdentifier: requiredFiles)
         }
@@ -1466,14 +1470,22 @@ final class OEGameDocument: NSDocument {
         gameCoreHelper?.setAdaptiveSyncEnabled(enabled)
     }
     
+    private var skipsStopConfirmation = false
+
+    /// Closes the game from controller-driven UI without asking for confirmation again.
+    func stopEmulationWithoutConfirmation() {
+        skipsStopConfirmation = true
+        stopEmulation(self)
+    }
+
     private var shouldTerminateEmulation: Bool {
         NSLog("[QuitTrace] evaluating shouldTerminateEmulation. system=%@ status=%ld", systemIdentifier, emulationStatus.rawValue)
-        if coreDidTerminateSuddenly {
+        if coreDidTerminateSuddenly || skipsStopConfirmation {
             NSLog("[QuitTrace] coreDidTerminateSuddenly=true")
             return true
         }
         
-        // ARMSX2 owns an additional rendering/window lifecycle. Pausing it
+        // PCSX2 owns an additional rendering/window lifecycle. Pausing it
         // before the quit confirmation can consume the first Quit click and
         // leave the PS2 session open until a second click. The stop path
         // already suspends and tears down the core after confirmation.
@@ -1655,12 +1667,17 @@ final class OEGameDocument: NSDocument {
     }
     
     func setVolume(_ volume: Float, asDefault defaultFlag: Bool) {
+        let volume = Self.clampedVolume(volume)
         gameCoreManager?.setVolume(volume)
         gameViewController.reflectVolume(volume)
         
         if defaultFlag {
             UserDefaults.standard.set(volume, forKey: OEGameVolumeKey)
         }
+    }
+
+    func savedVolumeDidChange() {
+        setVolume(volume, asDefault: false)
     }
     
     func setSaturation(_ value: Float, asDefault: Bool) {
@@ -2894,11 +2911,41 @@ extension OEGameDocument: OESystemBindingsObserver {
         gameViewController.setRemoteContextID(contextID)
     }
 
+    func setRumble(player: UInt, strongMotor: Float, weakMotor: Float) {
+        DispatchQueue.main.async {
+            self.applyRumble(player: Int(player), strong: strongMotor, weak: weakMotor)
+        }
+    }
+
+    private func applyRumble(player: Int, strong: Float, weak: Float) {
+        let level = OERumbleMapping.strengths(strong: strong, weak: weak, enabled: OERumbleSettings.isEnabled())
+        let bindings = OEBindingsController.default.systemBindings(for: systemPlugin.controller)
+        guard let handler = bindings.devicePlayerBindings(forPlayer: UInt(player))?.deviceHandler else { return }
+        let hasForceFeedback = handler.responds(to: NSSelectorFromString("supportsForceFeedback"))
+            && (handler.value(forKey: "supportsForceFeedback") as? Bool ?? false)
+        if hasForceFeedback {
+            handler.forceFeedback(withStrongIntensity: CGFloat(level.strong), weakIntensity: CGFloat(level.weak))
+        } else {
+            OEControllerHaptics.shared.rumble(player: player, deviceName: handler.deviceDescription?.product,
+                                              strong: level.strong, weak: level.weak)
+        }
+    }
+
+    func silenceRumble() {
+        OEControllerHaptics.shared.stopAll()
+        let players = Int(systemPlugin.controller.numberOfPlayers)
+        guard players >= 1 else { return }
+        for player in 1...players {
+            applyRumble(player: player, strong: 0, weak: 0)
+        }
+    }
+
     func gameCoreDidUpdateFramesPerSecond(_ framesPerSecond: Double) {
         gameViewController.updateFramesPerSecond(framesPerSecond)
     }
     
     func gameCoreDidTerminate() {
+        silenceRumble()
         if !(emulationStatus == .starting || emulationStatus == .paused) {
             return
         }

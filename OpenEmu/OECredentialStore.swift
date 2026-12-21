@@ -37,6 +37,8 @@ private let log = OSLog(subsystem: "org.openemu.OpenEmu", category: "CredentialS
 enum OECredentialKey: String, CaseIterable {
     /// ScreenScraper cover-art account password.
     case screenScraperPassword   = "screenscraper.password"
+    /// SteamGridDB API key for user-requested artwork.
+    case steamGridDBAPIKey     = "steamgriddb.apiKey"
     /// RetroAchievements login token — not the password; the password is used
     /// only once to obtain this token from the RA server.
     case retroAchievementsToken  = "retroachievements.token"

@@ -95,11 +95,16 @@ if [ "$CORE" = "VICE" ]; then
   CANDIDATE="${VICE_DERIVED_DATA:-/tmp/OpenEmu-VICE-DD}/Build/Products/${CONFIG}/VICE.oecoreplugin"
   [ -e "$CANDIDATE/Contents/MacOS/VICE" ] && VICE_BUILD="$CANDIDATE"
 fi
+AZAHAR_BUILD=""
+if [ "$CORE" = "Azahar" ]; then
+  CANDIDATE="${AZAHAR_DERIVED_DATA:-/tmp/OpenEmu-Azahar-DD}/Build/Products/${CONFIG}/Azahar.oecoreplugin"
+  [ -e "$CANDIDATE/Contents/MacOS/Azahar" ] && AZAHAR_BUILD="$CANDIDATE"
+fi
 
 # Choose whichever candidate has the more recently modified binary.
 DERIVED=""
 DERIVED_MTIME=0
-for CANDIDATE in "$WORKTREE_BUILD" "$LOCAL_CORE_BUILD" "$DERIVED_BUILD" "$ARMSX2_BUILD" "$FBNEO_BUILD" "$VICE_BUILD"; do
+for CANDIDATE in "$WORKTREE_BUILD" "$LOCAL_CORE_BUILD" "$DERIVED_BUILD" "$ARMSX2_BUILD" "$FBNEO_BUILD" "$VICE_BUILD" "$AZAHAR_BUILD"; do
   [ -n "$CANDIDATE" ] || continue
   CANDIDATE_MTIME=$(stat -f "%m" "$CANDIDATE/Contents/MacOS/${CORE}" 2>/dev/null || echo 0)
   if [ "$CANDIDATE_MTIME" -ge "$DERIVED_MTIME" ]; then
@@ -122,6 +127,9 @@ if [ -z "$DERIVED" ]; then
   fi
   if [ "$CORE" = "VICE" ]; then
     echo "         /tmp/OpenEmu-VICE-DD/Build/Products/${CONFIG}/"
+  fi
+  if [ "$CORE" = "Azahar" ]; then
+    echo "         /tmp/OpenEmu-Azahar-DD/Build/Products/${CONFIG}/"
   fi
   echo "       Build the '${CORE}' scheme first:"
   echo "       xcodebuild -workspace OpenEmu-metal.xcworkspace -scheme \"OpenEmu + ${CORE}\" \\"

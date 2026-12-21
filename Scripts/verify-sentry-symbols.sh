@@ -234,7 +234,7 @@ while IFS=$'\t' read -r uuid arch bin; do
     elif can_generate_fallback_dsym "$bin"; then
       match=$(generate_fallback_dsym "$bin" "$uuid" || true)
       if [ -n "$match" ]; then
-        echo "GENERATED fallback dSYM for prebuilt third-party binary: $uuid ($arch)"
+        echo "GENERATED UUID-matching fallback dSYM for shipped binary: $uuid ($arch)"
         echo "    binary: $bin"
         echo "    dSYM:   $match"
         printf '%s\n' "$match" >> "$MATCHED_DSYMS"

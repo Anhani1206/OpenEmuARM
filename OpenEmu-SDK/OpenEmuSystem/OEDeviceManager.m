@@ -333,6 +333,11 @@ static const void * kOEBluetoothDevicePairSyncStyleKey = &kOEBluetoothDevicePair
     return _globalEventListeners.count > 0;
 }
 
+- (NSUInteger)globalEventMonitorCount
+{
+    return _globalEventListeners.count;
+}
+
 - (id)addGlobalEventMonitorHandler:(BOOL(^)(OEDeviceHandler *handler, OEHIDEvent *event))handler;
 {
     _OEDeviceManagerEventMonitor *monitor = [_OEDeviceManagerEventMonitor monitorWithGlobalMonitorHandler:handler];
@@ -389,6 +394,12 @@ static const void * kOEBluetoothDevicePairSyncStyleKey = &kOEBluetoothDevicePair
 }
 
 #pragma mark - Keyboard management
+
+- (void)sendKeyboardKeyWithUsage:(NSUInteger)usage pressed:(BOOL)pressed
+{
+    OEHIDEvent *event = [OEHIDEvent keyEventWithTimestamp:[[NSProcessInfo processInfo] systemUptime] keyCode:usage state:pressed cookie:OEUndefinedCookie];
+    [self deviceHandler:nil didReceiveEvent:event];
+}
 
 - (void)OE_addKeyboardEventMonitor;
 {

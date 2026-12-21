@@ -43,7 +43,7 @@ extension OEGameCollectionViewController {
         let serial = rom.serial ?? NSLocalizedString("Unavailable", comment: "Unavailable metadata")
 
         let systemIdentifier = game.system?.systemIdentifier
-        var availableCores = game.system.map {
+        let availableCores = game.system.map {
             OECorePlugin.corePlugins(forSystemIdentifier: $0.systemIdentifier)
                 .sorted { $0.displayName.localizedStandardCompare($1.displayName) == .orderedAscending }
         } ?? []

@@ -78,6 +78,9 @@ extern NSString *const OEDeviceManagerDeviceHandlerUserInfoKey;
 
 - (void)deviceHandler:(nullable OEDeviceHandler *)handler didReceiveEvent:(OEHIDEvent *)event;
 
+/*! Sends a keyboard key press or release into the same path a real keyboard uses. */
+- (void)sendKeyboardKeyWithUsage:(NSUInteger)usage pressed:(BOOL)pressed;
+
 @property (readonly, nonatomic) BOOL hasEventMonitor;
 
 - (id)addGlobalEventMonitorHandler:(BOOL(^)(OEDeviceHandler *handler, OEHIDEvent *event))handler;

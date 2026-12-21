@@ -22,6 +22,7 @@
 // (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
 // SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
+import AppKit
 import Foundation
 import OpenEmuShaders
 import CoreImage
@@ -34,6 +35,10 @@ public class Screenshot {
     public init(device: MTLDevice) {
         ss = .init(device: device)
         commandQueue = device.makeCommandQueue()!
+    }
+
+    func blackBitmapImageRep() -> NSBitmapImageRep {
+        NSBitmapImageRep(cgImage: blackImage)
     }
     
     /// Returns a raw image from the GameRenderer.

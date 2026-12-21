@@ -239,6 +239,9 @@
 		768DB1BDD9F34B633536CD07 /* flycast/core/imgread/chd.cpp in Sources */ = {isa = PBXBuildFile; fileRef = A550BDE68683C780022AF6AC /* flycast/core/imgread/chd.cpp */; };
 		76B459EA2F2DAA5536E32A51 /* (null) in Sources */ = {isa = PBXBuildFile; };
 		7729235D23E3D0E82D490BE3 /* flycast/core/deps/vixl/aarch64/registers-aarch64.cc in Sources */ = {isa = PBXBuildFile; fileRef = BB68214DFA12B0489BAD8280 /* flycast/core/deps/vixl/aarch64/registers-aarch64.cc */; };
+		77FBD8FD30D96BA9008438CF /* OERetroAchievementsBridge.m in Sources */ = {isa = PBXBuildFile; fileRef = 77FBD8FC30D96BA9008438CF /* OERetroAchievementsBridge.m */; };
+		77FBD8FF30D96BBB008438CF /* OERetroAchievementsTransport.m in Sources */ = {isa = PBXBuildFile; fileRef = 77FBD8FE30D96BBB008438CF /* OERetroAchievementsTransport.m */; };
+		77FBD90130D96BCE008438CF /* rcheevos_build.c in Sources */ = {isa = PBXBuildFile; fileRef = 77FBD90030D96BCE008438CF /* rcheevos_build.c */; settings = {COMPILER_FLAGS = "-DRC_NO_THREADS=1 -DRC_CLIENT_SUPPORTS_HASH=1"; }; };
 		79DCD25C57E14DD655955337 /* flycast/core/rend/osd.cpp in Sources */ = {isa = PBXBuildFile; fileRef = B7536E6A983DEFF0D2B2E2BD /* flycast/core/rend/osd.cpp */; };
 		7AA148476F450601CB31F12F /* flycast/core/deps/picotcp/stack/pico_tree.c in Sources */ = {isa = PBXBuildFile; fileRef = B730E45201DD197FD08F14CE /* flycast/core/deps/picotcp/stack/pico_tree.c */; };
 		7B492AB8830C9F0A5B56124B /* flycast/core/deps/libzip/lib/zip_set_name.c in Sources */ = {isa = PBXBuildFile; fileRef = 8B2C3D7081FDF65ED9E9F9B1 /* flycast/core/deps/libzip/lib/zip_set_name.c */; };
@@ -724,6 +727,9 @@
 		750690BA33A0852224F0E2F0 /* flycast/core/hw/pvr/ta_util.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = flycast/core/hw/pvr/ta_util.cpp; sourceTree = SOURCE_ROOT; };
 		76A384E7E78BEE3CEAD0E316 /* flycast/core/deps/libchdr/deps/zstd-1.5.6/lib/common/fse_decompress.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = "flycast/core/deps/libchdr/deps/zstd-1.5.6/lib/common/fse_decompress.c"; sourceTree = SOURCE_ROOT; };
 		76C090C9701EBFB8715BDEF4 /* flycast/core/audio/audiobackend_null.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = flycast/core/audio/audiobackend_null.cpp; sourceTree = SOURCE_ROOT; };
+		77FBD8FC30D96BA9008438CF /* OERetroAchievementsBridge.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; name = OERetroAchievementsBridge.m; path = ../OpenEmuKit/Source/OERetroAchievementsBridge.m; sourceTree = "<group>"; };
+		77FBD8FE30D96BBB008438CF /* OERetroAchievementsTransport.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; name = OERetroAchievementsTransport.m; path = ../OpenEmuKit/Source/OERetroAchievementsTransport.m; sourceTree = "<group>"; };
+		77FBD90030D96BCE008438CF /* rcheevos_build.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; name = rcheevos_build.c; path = ../Vendor/rcheevos/rcheevos_build.c; sourceTree = "<group>"; };
 		799A5A0345D34BFE64067714 /* flycast/core/deps/libzip/lib/zip_error.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = flycast/core/deps/libzip/lib/zip_error.c; sourceTree = SOURCE_ROOT; };
 		79A409B32D69AC0CB8FEA39A /* flycast/core/deps/libzip/lib/zip_source_function.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = flycast/core/deps/libzip/lib/zip_source_function.c; sourceTree = SOURCE_ROOT; };
 		7B7B775642C6E1A49833C4D9 /* 7zBuf.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; name = 7zBuf.c; path = flycast/core/deps/lzma/7zBuf.c; sourceTree = SOURCE_ROOT; };
@@ -1051,6 +1057,9 @@
 		7882D14E196057770B59E53D = {
 			isa = PBXGroup;
 			children = (
+				77FBD90030D96BCE008438CF /* rcheevos_build.c */,
+				77FBD8FE30D96BBB008438CF /* OERetroAchievementsTransport.m */,
+				77FBD8FC30D96BA9008438CF /* OERetroAchievementsBridge.m */,
 				D685C104AFFBCF83C7CB0FB6 /* Sources */,
 				175C932161BEBF3B8BB1F58C /* Frameworks */,
 				D59F6469233080B6364F20D4 /* Products */,
@@ -1476,7 +1485,7 @@
 			isa = PBXProject;
 			attributes = {
 				BuildIndependentTargetsInParallel = YES;
-				LastUpgradeCheck = 2700;
+				LastUpgradeCheck = 2730;
 				TargetAttributes = {
 					634BA32D2F6F93C6006BB7BE = {
 						CreatedOnToolsVersion = 26.3;
@@ -1527,6 +1536,9 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				77FBD90130D96BCE008438CF /* rcheevos_build.c in Sources */,
+				77FBD8FF30D96BBB008438CF /* OERetroAchievementsTransport.m in Sources */,
+				77FBD8FD30D96BA9008438CF /* OERetroAchievementsBridge.m in Sources */,
 				B034DC3689C02836A6F89CC8 /* flycast/core/archive/7zArchive.cpp in Sources */,
 				969FB84685AA21DC1C158C0D /* (null) in Sources */,
 				0035CB801FBBAAB533004538 /* flycast/core/hw/mem/addrspace.cpp in Sources */,
@@ -2083,12 +2095,15 @@
 					"$(SRCROOT)/flycast/core/deps/libzip/lib",
 					"$(SRCROOT)/flycast/core/deps/libelf/include",
 					"$(SRCROOT)/flycast/core/deps/glad/include",
+					"$(SRCROOT)/../Vendor/rcheevos/include",
+					"$(SRCROOT)/../Vendor/rcheevos/src",
 					"$(SRCROOT)/flycast/core/deps/rcheevos/include",
 					"$(SRCROOT)/flycast/core/deps/websocketpp",
 					"$(SRCROOT)/flycast/core/khronos",
 					"$(SRCROOT)/flycast/core/deps/Heartbeat",
 					"$(SRCROOT)/OpenEmu",
 					"$(SRCROOT)/../OpenEmu/SystemPlugins/Dreamcast",
+					"$(SRCROOT)/../OpenEmuKit/Source",
 				);
 				INFOPLIST_FILE = "$(SRCROOT)/OpenEmu/Info.plist";
 				INSTALL_PATH = "$(USER_LIBRARY_DIR)/Application Support/OpenEmu/Cores";
@@ -2296,12 +2311,15 @@
 					"$(SRCROOT)/flycast/core/deps/libzip/lib",
 					"$(SRCROOT)/flycast/core/deps/libelf/include",
 					"$(SRCROOT)/flycast/core/deps/glad/include",
+					"$(SRCROOT)/../Vendor/rcheevos/include",
+					"$(SRCROOT)/../Vendor/rcheevos/src",
 					"$(SRCROOT)/flycast/core/deps/rcheevos/include",
 					"$(SRCROOT)/flycast/core/deps/websocketpp",
 					"$(SRCROOT)/flycast/core/khronos",
 					"$(SRCROOT)/flycast/core/deps/Heartbeat",
 					"$(SRCROOT)/OpenEmu",
 					"$(SRCROOT)/../OpenEmu/SystemPlugins/Dreamcast",
+					"$(SRCROOT)/../OpenEmuKit/Source",
 				);
 				INFOPLIST_FILE = "$(SRCROOT)/OpenEmu/Info.plist";
 				INSTALL_PATH = "$(USER_LIBRARY_DIR)/Application Support/OpenEmu/Cores";

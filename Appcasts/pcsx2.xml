@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<rss xmlns:sparkle="http://www.andymatushak.org/xml-namespaces/sparkle" version="2.0">
+  <channel>
+    <title>OpenEmuARM PCSX2 Updates</title>
+    <link>https://raw.githubusercontent.com/Anhani1206/OpenEmuARM/main/Appcasts/pcsx2.xml</link>
+    <description>Updates for the OpenEmuARM PCSX2 core.</description>
+    <language>en</language>
+  </channel>
+</rss>

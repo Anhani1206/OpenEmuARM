@@ -52,11 +52,11 @@ stage_core() {
     echo "staged: $(basename "$destination")"
 }
 
-echo "Building ARMSX2 (PlayStation 2)..."
-CONFIGURATION=Release "$SCRIPT_DIR/build-armsx2-libretro-arm64.sh"
+echo "Building PCSX2 (PlayStation 2)..."
+CONFIGURATION=Release "$SCRIPT_DIR/build-armsx2-core.sh"
 stage_core \
-    "${DERIVED_DATA:-/tmp/OpenEmu-Shared-DD}/Build/Products/Release/ARMSX2.oecoreplugin" \
-    "$PLUGINS/ARMSX2.oecoreplugin"
+    "$REPO_ROOT/PCSX2/build/XcodeDerived/Build/Products/Release/PCSX2.oecoreplugin" \
+    "$PLUGINS/PCSX2.oecoreplugin"
 
 echo "Building FBNeo (Neo Geo .zip)..."
 FBNEO_DERIVED_DATA="${FBNEO_DERIVED_DATA:-/tmp/OpenEmu-FBNeo-DD}"

@@ -49,6 +49,7 @@ extern "C" {
 // an arm64-specific quirk.
 
 // ── Environment commands ─────────────────────────────────────────────
+#define RETRO_ENVIRONMENT_SET_MESSAGE                               6
 #define RETRO_ENVIRONMENT_GET_CAN_DUPE                                 3
 #define RETRO_ENVIRONMENT_GET_SYSTEM_DIRECTORY                         9
 #define RETRO_ENVIRONMENT_SET_PIXEL_FORMAT                             10
@@ -73,6 +74,11 @@ extern "C" {
 #define RETRO_ENVIRONMENT_SET_CORE_OPTIONS_V2                          67
 #define RETRO_ENVIRONMENT_SET_CORE_OPTIONS_V2_INTL                     68
 #define RETRO_ENVIRONMENT_SET_CORE_OPTIONS_UPDATE_DISPLAY_CALLBACK     69
+
+struct retro_message {
+    const char *msg;
+    unsigned frames;
+};
 
 // ── Core options sizing ──────────────────────────────────────────────
 #define RETRO_NUM_CORE_OPTION_VALUES_MAX 128

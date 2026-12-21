@@ -43,6 +43,8 @@ NS_ASSUME_NONNULL_BEGIN
 /// True only for a keyboard that is not also a gamepad or joystick.
 + (BOOL)deviceIsKeyboardOnly:(IOHIDDeviceRef)device;
 
+- (NSArray<NSDictionary<NSString *, id> *> *)inputValueMatchingProperties;
+
 - (instancetype)initWithDeviceDescription:(nullable OEDeviceDescription *)deviceDescription NS_UNAVAILABLE;
 - (instancetype)initWithIOHIDDevice:(IOHIDDeviceRef)aDevice deviceDescription:(nullable OEDeviceDescription *)deviceDescription NS_DESIGNATED_INITIALIZER;
 

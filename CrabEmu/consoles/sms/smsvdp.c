@@ -71,7 +71,7 @@ static void update_local_pal_gg(int num) {
 }
 #endif
 
-static __INLINE__ void readjust_name_table() {
+static __INLINE__ void readjust_name_table(void) {
     if(smsvdp.lines == 192) {
         smsvdp.name_table = smsvdp.vram + ((smsvdp.regs[2] & 0x0E) << 10);
     }
@@ -721,7 +721,7 @@ uint32 sms_vdp_execute(int line, int skip) {
     return cycles;
 }
 
-uint32 tms9918a_vdp_execute(int line, void (*irqfunc)(), int skip) {
+uint32 tms9918a_vdp_execute(int line, void (*irqfunc)(void), int skip) {
     int i;
 
     /* Draw only if the display is enabled */

@@ -90,6 +90,9 @@ CGFloat OEScaledValueWithCalibration(OEAxisCalibration cal, NSInteger rawValue);
 - (BOOL)connect;
 - (void)disconnect;
 
+/// Runs controller motors when supported. Subclasses may override this no-op.
+- (void)forceFeedbackWithStrongIntensity:(CGFloat)strongIntensity weakIntensity:(CGFloat)weakIntensity;
+
 @property(readonly) BOOL isKeyboardDevice;
 @property(readonly) BOOL isFunctionKeyPressed;
 

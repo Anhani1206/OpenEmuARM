@@ -555,6 +555,13 @@ if [ -n "$DERIVED_DATA" ]; then
   # Includes dSYMs supplied by binary dependencies such as Sentry's xcframework.
   SYMBOL_ARGS+=(--dsym-root "$DERIVED_DATA")
 fi
+# Standalone cores and the bundled Pokémon mini system plugin do not all
+# produce Xcode dSYM bundles. Generate UUID-matching fallbacks for these app
+# binaries so the release can still upload every shipped binary to Sentry.
+SYMBOL_ARGS+=(
+  --fallback-dsym '/PlugIns/Cores/'
+  --fallback-dsym '/PlugIns/Systems/Pokemon mini\.oesystemplugin/'
+)
 
 "$SCRIPT_DIR/verify-sentry-symbols.sh" "${SYMBOL_ARGS[@]}"
 

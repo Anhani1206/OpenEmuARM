@@ -519,13 +519,13 @@ codesign --force --deep --sign - "$POKEMINI_BUNDLE"
 codesign --verify --deep --strict "$POKEMINI_BUNDLE" \
   || die "Pokémon Mini system plugin failed codesign verification."
 
-# Check the complete offline core inventory before notarization.
+# Check the complete offline core inventory before notarization. RetroArch
+# arcade wrappers are user-installed external cores and are not shipped here.
 EXPECTED_CORE_BUNDLES=(
   "4DO" "ARMSX2" "Azahar" "Atari800" "Bliss" "BSNES" "CrabEmu" "DeSmuME"
-  "Dolphin" "FBNeo" "FCEU" "FinalBurn Neo-RetroArch" "Flycast"
+  "Dolphin" "FBNeo" "FCEU" "Flycast"
   "Gambatte" "GenesisPlus" "Geolith" "JollyCV" "MAME"
-  "MAME 2003 (0.78)-RetroArch" "MAME 2003-Plus-RetroArch"
-  "MAME 2010 (0.139)-RetroArch" "Mednafen" "Mupen64Plus" "Nestopia"
+  "Mednafen" "Mupen64Plus" "Nestopia"
   "O2EM" "Opera-RetroArch" "PCSX2" "Picodrive" "PokeMini" "Potator"
   "ProSystem" "PPSSPP" "SNES9x" "Stella" "VecXGL" "VICE"
   "VirtualJaguar" "blueMSX" "mGBA"

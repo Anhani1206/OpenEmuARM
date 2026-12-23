@@ -6,6 +6,28 @@
     <description>Most recent changes with links to updates.</description>
     <language>en</language>
     <item>
+      <title>OpenEmuARM 2.3.1</title>
+      <description>
+        <![CDATA[
+        <h2>OpenEmuARM 2.3.1</h2>
+        <h3>What's New in 2.3.1</h3>
+        <h3>Apply Patch</h3>
+        <ul>
+        <li>Fixed patched ROMs from ZIP archives being saved with the archive extension. The patched file now keeps the original ROM's extension, so an `.sfc` ROM remains `.sfc` and can be imported into the library.</li>
+        </ul>
+        ]]>
+      </description>
+      <pubDate>Wed, 23 Dec 2026 13:38:10 +0000</pubDate>
+      <sparkle:minimumSystemVersion>11.0</sparkle:minimumSystemVersion>
+      <enclosure
+        url="https://github.com/Anhani1206/OpenEmuARM/releases/download/v2.3.1/OpenEmuARM.dmg"
+        sparkle:version="30"
+        sparkle:shortVersionString="2.3.1"
+        sparkle:edSignature="BjvflqiV2KJCzVML5v9+p+rMZzCjrq3OwPQPPhx35AnBJCsVihU+vCfeU6mPo7Zo840RBoAnD+EqHUcpb0IqAg=="
+        length="201774802"
+        type="application/octet-stream"/>
+    </item>
+    <item>
       <title>OpenEmuARM 2.3.0</title>
       <description>
         <![CDATA[

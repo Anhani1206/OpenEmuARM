@@ -4,8 +4,8 @@
 // Usage:
 //   swift Scripts/render-html-background.swift <input.html> <output.png>
 //
-// The HTML must be sized to exactly 1320 × 800 px (2× retina canvas for a 660 × 400 DMG window).
-// The output PNG is saved at that resolution with 144 DPI metadata so macOS treats it as @2x.
+// The HTML is sized to the DMG window in logical points. The snapshot pixel
+// dimensions can vary by display scale, so DPI metadata is derived from them.
 
 import Foundation
 import WebKit
@@ -21,9 +21,7 @@ guard cliArgs.count >= 3 else {
 let htmlPath = cliArgs[1]
 let pngPath  = cliArgs[2]
 
-// Render at the exact DMG window dimensions (1× logical points).
-// Finder maps background-PNG pixels to logical points 1:1 at 72 DPI —
-// no DPI tricks required; the PNG size must equal the window size exactly.
+// Render at the exact DMG content dimensions in logical points.
 let viewportW: CGFloat = 960
 let viewportH: CGFloat = 680
 
@@ -108,14 +106,14 @@ class Renderer: NSObject, WKNavigationDelegate {
             return
         }
 
-        // 144 DPI — WebKit on a retina display takes a 2× snapshot, so a 960×680
-        // viewport produces a 1920×1360 PNG. Tagging it 144 DPI tells Finder this is
-        // a @2× retina image of a 960×680 logical canvas, which matches the DMG window.
-        // Without this tag Finder treats the 1920×1360 pixels as logical points and
-        // only the top-left 960×680 quarter is visible.
+        // Make Finder map the complete snapshot to the logical viewport. WebKit
+        // may return 1× or 2× pixel dimensions depending on the display; a fixed
+        // 144 DPI tag makes a 1× snapshot appear at half size.
+        let dpiWidth = 72.0 * Double(cgImage.width) / Double(viewportW)
+        let dpiHeight = 72.0 * Double(cgImage.height) / Double(viewportH)
         let props: [CFString: Any] = [
-            kCGImagePropertyDPIWidth:  144,
-            kCGImagePropertyDPIHeight: 144,
+            kCGImagePropertyDPIWidth:  dpiWidth,
+            kCGImagePropertyDPIHeight: dpiHeight,
         ]
         CGImageDestinationAddImage(dest, cgImage, props as CFDictionary)
 
@@ -127,7 +125,7 @@ class Renderer: NSObject, WKNavigationDelegate {
 
         // Report the actual file dimensions, not the viewport size
         let pixelW = cgImage.width, pixelH = cgImage.height
-        print("Written \(pixelW)×\(pixelH) px @ 144 DPI (\(Int(viewportW))×\(Int(viewportH)) logical) → \(outputPath)")
+        print("Written \(pixelW)×\(pixelH) px @ \(Int(dpiWidth))×\(Int(dpiHeight)) DPI (\(Int(viewportW))×\(Int(viewportH)) logical) → \(outputPath)")
         NSApp.terminate(nil)
     }
 }

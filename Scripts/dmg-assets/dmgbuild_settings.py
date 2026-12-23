@@ -30,7 +30,7 @@ show_sidebar    = False
 sidebar_width   = 0
 
 # ── Background ───────────────────────────────────────────────────────────────
-# 1920 × 1360 PNG tagged 144 DPI — Finder displays as 960 × 680 logical @2×.
+# Renderer tags the PNG so Finder displays it as the full 960 × 680 logical canvas.
 # Path passed via BG_PATH env var by make-dmg.sh because dmgbuild exec()'s this
 # file and __file__ isn't defined in that context.
 background = os.environ["BG_PATH"]

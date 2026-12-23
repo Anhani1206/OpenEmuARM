@@ -95,10 +95,10 @@ final class SetupAssistant: NSViewController {
 
     private func installFullReleaseNotes() {
         let notes = """
-        OpenEmuARM 2.3.1 fixes the file extension used when saving patched ROMs.
+        What's New in 2.3.1
 
-        APPLY PATCH
-        • Patched ROMs keep the same extension as the original ROM. For example, an .sfc ROM stays .sfc, including when it is stored inside a ZIP archive.
+        Apply Patch
+        • Fixed patched ROMs from ZIP archives being saved with the archive extension. The patched file now keeps the original ROM's extension, so an .sfc ROM remains .sfc and can be imported into the library.
         """
 
         func findBackgroundView(in view: NSView) -> BackgroundImageView? {

@@ -36,7 +36,7 @@ background.html                                 (decorative source of truth, 960
        │
        │  swift Scripts/render-html-background.swift
        ▼
-background.png                                  (1920 × 1360 px @ 144 DPI — Finder reads as 960 × 680 logical @2×)
+background.png                                  (snapshot pixels tagged to display as 960 × 680 logical)
        │
        │  dmgbuild -s dmgbuild_settings.py
        ▼
@@ -48,7 +48,7 @@ OpenEmuARM.dmg                                   (UDZO, with .DS_Store written d
 | `background.html` | The decorative layer only. **No** filename text, **no** window chrome, **no** real-icon placeholders. |
 | `applications-folder-icon.png` | The real macOS system Applications folder icon, extracted from `CoreTypes.bundle`. Drawn into the right pedestal. |
 | `retro-grid.jpg`, `openemu-logo.png` | Static design assets referenced by `background.html`. |
-| `Scripts/render-html-background.swift` | Offscreen `WKWebView` snapshot. Outputs the PNG with the critical 144 DPI tag. |
+| `Scripts/render-html-background.swift` | Offscreen `WKWebView` snapshot. Sets DPI from the actual pixel dimensions so Finder maps the image to the logical canvas. |
 | `dmgbuild_settings.py` | `dmgbuild` config: window size, icon coordinates, the symlink to `/Applications`. |
 | `Scripts/make-dmg.sh` | Thin orchestrator: render → dmgbuild. ~25 lines. |
 
@@ -62,12 +62,12 @@ Three coordinate spaces that **must agree**. Whenever you change one, change the
 
 1. **DMG window — logical points.** Set in `dmgbuild_settings.py` `window_rect` and in `background.html` (CSS `width` / `height` on `html, body, .stage`).
 
-2. **Background PNG — physical pixels.** WebKit on retina takes a 2× snapshot, so a 960 × 680 viewport produces a **1920 × 1360 PNG**. The renderer tags it **144 DPI** so Finder maps those pixels back to 960 × 680 logical. Without this tag Finder treats them as logical pixels and you only see the top-left quarter. Verify with:
+2. **Background PNG — physical pixels.** WebKit can return a 1× or 2× snapshot for the 960 × 680 viewport. The renderer derives the DPI tag from the actual image size so Finder maps the whole PNG back to 960 × 680 logical. A fixed DPI tag can make the artwork appear at half size. Verify with:
 
    ```bash
    sips -g pixelWidth -g pixelHeight -g dpiWidth -g dpiHeight \
        Scripts/dmg-assets/background.png
-   # Expect: 1920, 1360, 144, 144
+   # Expect: pixel dimensions may be 960×680 or 1920×1360; DPI must scale with them
    ```
 
 3. **Icon positions — logical points.**
@@ -99,7 +99,7 @@ These are the bugs we hit. They explain why the pipeline looks the way it does �
 - **Don't put the app filename or "Applications" text in `background.html`.** macOS draws those on top of the background.
 - **Don't put the OpenEmu app icon `<img>` or a custom Applications cartridge in `background.html` as primary content.** macOS draws the real icons. The folder icon we draw is a fallback because Finder doesn't render the system icon (point 2 above) — it's not a stylistic replacement.
 - **Don't include simulated window chrome** (title bar, status bar, traffic lights, sidebar). macOS draws all of those.
-- **Don't tag the PNG as 72 DPI.** WebKit on retina produces a 1920 × 1360 image; without 144 DPI Finder treats it as logical pixels and only the top-left quarter is visible.
+- **Don't hardcode the PNG DPI.** WebKit snapshot pixel dimensions vary by display scale; the renderer derives DPI so Finder displays the full logical canvas.
 - **Don't switch to `appdmg` or `create-dmg`** "for simplicity." Both hit macOS 26 regression #1.
 - **Don't render the HTML in a browser and screenshot it.** Browser zoom, scrollbar reservations, and font cache state all drift the output. The Swift `WKWebView` renderer is deterministic.
 - **Don't edit `background.png` by hand.** `make-dmg.sh` regenerates it from `background.html` on every run, so any hand edits will be overwritten.
@@ -127,7 +127,7 @@ PNG sanity:
 ```bash
 sips -g pixelWidth -g pixelHeight -g dpiWidth -g dpiHeight \
     Scripts/dmg-assets/background.png
-# Expect: 1920, 1360, 144, 144
+# Pixel dimensions may vary; DPI should make the logical size 960 × 680.
 ```
 
 `.DS_Store` sanity (mount the DMG first):

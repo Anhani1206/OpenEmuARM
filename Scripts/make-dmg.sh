@@ -3,8 +3,8 @@
 #
 # Pipeline:
 #   1. Render Scripts/dmg-assets/background.html → background.png via offscreen WebKit.
-#      WebKit on a retina display takes a 2× snapshot, so the output PNG is 1920×1360
-#      pixels tagged 144 DPI (Finder reads this as a 960×680 logical @2× retina image).
+#      The renderer tags the PNG from its actual pixel dimensions so Finder maps
+#      either a 1× or 2× WebKit snapshot to the full 960×680 logical canvas.
 #
 #   2. Run dmgbuild with Scripts/dmg-assets/dmgbuild_settings.py.
 #      dmgbuild writes the .DS_Store binary directly via the mac_alias library —

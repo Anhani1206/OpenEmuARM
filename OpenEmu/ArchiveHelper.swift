@@ -168,6 +168,27 @@ public final class ROMPatchApplier: NSObject {
 
     private static let maximumROMSize = 512 * 1024 * 1024
 
+    /// Returns the extension of the ROM data that will be patched. For archived
+    /// ROMs, use the archive entry's extension instead of the archive extension.
+    @objc(sourceFileExtensionForROMURL:archiveIndex:)
+    public class func sourceFileExtension(forROMURL romURL: URL, archiveIndex: NSNumber?) -> String? {
+        let sourceURL: URL
+        if let archiveIndex = archiveIndex?.intValue {
+            guard let extractedURL = ArchiveHelper.decompressFileInArchive(
+                at: romURL,
+                atIndex: archiveIndex
+            ) else {
+                return nil
+            }
+            sourceURL = extractedURL
+        } else {
+            sourceURL = romURL
+        }
+
+        let fileExtension = sourceURL.pathExtension.lowercased()
+        return fileExtension.isEmpty ? nil : fileExtension
+    }
+
     @objc(applyPatchAtURL:toROMURL:archiveIndex:sourceHash:outputURL:error:)
     public class func applyPatch(
         at patchURL: URL,

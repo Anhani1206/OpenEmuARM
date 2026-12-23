@@ -212,7 +212,8 @@ static NSString * const OEGameTableSortDescriptorsKey = @"OEGameTableSortDescrip
         return;
 
     NSString *romFileName = rom.fileName ?: romURL.lastPathComponent;
-    NSString *extension = romFileName.pathExtension;
+    NSString *extension = [OEROMPatchApplier sourceFileExtensionForROMURL:romURL archiveIndex:rom.archiveFileIndex]
+        ?: romFileName.pathExtension;
     NSString *baseName = romFileName.stringByDeletingPathExtension;
 
     NSSavePanel *savePanel = [NSSavePanel savePanel];

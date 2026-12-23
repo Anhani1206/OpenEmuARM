@@ -1,6 +1,6 @@
 cask "openemu-silicon" do
   version "2.3.1"
-  sha256 "821962504be5025112f1e132028fa52dbdfba7e704256817f3fecff51c79cf5c"
+  sha256 "e4a34a1e25388b7ac3a14c11a523b182a71b31db138c707377317d030cf8ced8"
 
   url "https://github.com/Anhani1206/OpenEmuARM/releases/download/v#{version}/OpenEmuARM.dmg"
   name "OpenEmuARM"

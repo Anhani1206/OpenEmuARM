@@ -13,7 +13,7 @@
         <h3>What's New in 2.3.1</h3>
         <h3>Apply Patch</h3>
         <ul>
-        <li>Fixed patched ROMs from ZIP archives being saved with the archive extension. The patched file now keeps the original ROM's extension, so an `.sfc` ROM remains `.sfc` and can be imported into the library.</li>
+        <li>Fixed patched ROMs from ZIP archives being saved with the archive extension. The patched file now keeps the original ROM's extension for every console. For example, an `.sfc` SNES ROM remains `.sfc`, and an `.md` Mega Drive ROM remains `.md`.</li>
         </ul>
         ]]>
       </description>
@@ -23,8 +23,8 @@
         url="https://github.com/Anhani1206/OpenEmuARM/releases/download/v2.3.1/OpenEmuARM.dmg"
         sparkle:version="30"
         sparkle:shortVersionString="2.3.1"
-        sparkle:edSignature="n1tMsk/YjQsUepeUHu+Zir3hB3ezmBXkn71iU0qv2Pb8tTduvQmhFlhDaLMf3yEGWFeueb7+aiGGVGoSB10QAw=="
-        length="201766589"
+        sparkle:edSignature="thu3ZBRz6HmEgzCerWfeGPZrT17s59eXF4rdI5Y+MP2RguHrHPjnrnyxkt/jorn0Mp68Phzt/eIKUJcuaShFBw=="
+        length="201767101"
         type="application/octet-stream"/>
     </item>
     <item>

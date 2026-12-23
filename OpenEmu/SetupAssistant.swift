@@ -95,10 +95,8 @@ final class SetupAssistant: NSViewController {
 
     private func installFullReleaseNotes() {
         let notes = """
-        What's New in 2.3.1
-
         Apply Patch
-        • Fixed patched ROMs from ZIP archives being saved with the archive extension. The patched file now keeps the original ROM's extension, so an .sfc ROM remains .sfc and can be imported into the library.
+        • Fixed patched ROMs from ZIP archives being saved with the archive extension. The patched file now keeps the original ROM's extension for every console. For example, an .sfc SNES ROM remains .sfc, and an .md Mega Drive ROM remains .md.
         """
 
         func findBackgroundView(in view: NSView) -> BackgroundImageView? {
@@ -117,6 +115,8 @@ final class SetupAssistant: NSViewController {
               let backgroundView = findBackgroundView(in: lastStepView),
               let titleField = backgroundView.subviews.compactMap({ $0 as? NSTextField }).first(where: { $0.stringValue.hasPrefix("What’s New") }),
               let oldNotesField = backgroundView.subviews.compactMap({ $0 as? NSTextField }).first(where: { $0.stringValue == "OpenEmuARM 2.3.0" }) else { return }
+
+        titleField.stringValue = String(localized: "What’s New in 2.3.1", comment: "Heading for the current version's release notes.")
 
         let scrollView = NSScrollView()
         scrollView.translatesAutoresizingMaskIntoConstraints = false

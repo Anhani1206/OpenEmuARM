@@ -18,9 +18,11 @@
 
 This project is developed as a personal hobby in my free time.
 
+OpenEmu is a project I have always deeply admired. I've always appreciated its vision, design, and the experience it brings to retro gaming enthusiasts. My motivation for working on this project comes from that admiration and from the desire to contribute something meaningful to an already great project by introducing new features, improvements, and capabilities that I believe can make it even better.
+
 It is completely free to use and is not intended for commercial purposes. I do not make money from this project, nor do I receive any financial compensation for its development, maintenance, or distribution.
 
-I maintain this project because I enjoy working on it and because I hope it can be useful to others in the community.
+I maintain this project because I genuinely enjoy working on it, because of my appreciation for the OpenEmu project, and because I hope my contributions can be useful to others in the community.
 
 Since this is a hobby project maintained in my spare time, updates, bug fixes, new features, and support are provided on a best-effort basis and may not follow a fixed schedule.
 
@@ -28,7 +30,7 @@ There are no commercial commitments or guarantees regarding continued developmen
 
 Contributions, suggestions, bug reports, and constructive feedback are always welcome.
 
-Thank you for using and supporting the project.
+Thank you for using and supporting this project. And above all, thank you to the OpenEmu team and community for creating a project that has inspired me to contribute and build upon something I have admired for so long.
 
 
 ## Current Status

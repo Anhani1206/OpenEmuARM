@@ -483,41 +483,8 @@ codesign --force --deep --sign - "$PCSX2_DESTINATION"
 codesign --verify --deep --strict "$PCSX2_DESTINATION" \
   || die "PCSX2 core failed codesign verification after core updates."
 
-# Stage the Pokémon Mini system plugin alongside its core. The project keeps
-# this plugin outside the main app target, so archive builds need this step.
 step "Bundling Pokémon Mini system plugin"
-POKEMINI_SOURCE="$REPO_ROOT/OpenEmu/SystemPlugins/Pokemon mini"
-POKEMINI_BUNDLE="$APP_IN_ARCHIVE/Contents/PlugIns/Systems/Pokemon mini.oesystemplugin"
-POKEMINI_RESOURCES="$POKEMINI_BUNDLE/Contents/Resources"
-POKEMINI_EXECUTABLE="$POKEMINI_BUNDLE/Contents/MacOS/Pokemon mini"
-POKEMINI_DERIVED_DATA="${POKEMINI_DERIVED_DATA:-/tmp/OpenEmu-PokeMini-Release}"
-
-[ -d "$POKEMINI_SOURCE" ] || die "PokeMini system plugin source is missing."
-rm -rf "$POKEMINI_BUNDLE"
-mkdir -p "$POKEMINI_RESOURCES" "$(dirname "$POKEMINI_EXECUTABLE")" "$POKEMINI_DERIVED_DATA/module-cache"
-xcrun clang -bundle -fobjc-arc -fmodules \
-  -arch arm64 -mmacosx-version-min=11.0 \
-  -F"$APP_IN_ARCHIVE/Contents/Frameworks" \
-  -I"$REPO_ROOT/OpenEmu-SDK" -I"$REPO_ROOT/OpenEmu-SDK/OpenEmuSystem" -I"$POKEMINI_SOURCE" \
-  "$POKEMINI_SOURCE/OEPMSystemResponder.m" \
-  -framework OpenEmuSystem -framework Cocoa \
-  -o "$POKEMINI_EXECUTABLE"
-cp "$POKEMINI_SOURCE/Keyboard-Mappings.plist" "$POKEMINI_RESOURCES/"
-cp "$POKEMINI_SOURCE/Controller-Mappings.plist" "$POKEMINI_RESOURCES/"
-cp "$POKEMINI_SOURCE/Controller-Preferences.plist" "$POKEMINI_RESOURCES/"
-CLANG_MODULE_CACHE_PATH="$POKEMINI_DERIVED_DATA/module-cache" xcrun actool \
-  "$POKEMINI_SOURCE/Images.xcassets" --compile "$POKEMINI_RESOURCES" \
-  --platform macosx --minimum-deployment-target 11.0 \
-  --output-partial-info-plist "$POKEMINI_DERIVED_DATA/assets.plist" >/dev/null
-cp "$POKEMINI_SOURCE/Pokemon mini-Info.plist" "$POKEMINI_BUNDLE/Contents/Info.plist"
-/usr/libexec/PlistBuddy -c "Set :CFBundleExecutable Pokemon mini" "$POKEMINI_BUNDLE/Contents/Info.plist"
-/usr/libexec/PlistBuddy -c "Set :CFBundleIdentifier org.openemu.PokemonMini" "$POKEMINI_BUNDLE/Contents/Info.plist"
-/usr/libexec/PlistBuddy -c "Set :CFBundleName Pokemon mini" "$POKEMINI_BUNDLE/Contents/Info.plist"
-/usr/libexec/PlistBuddy -c "Set :CFBundlePackageType BNDL" "$POKEMINI_BUNDLE/Contents/Info.plist"
-/usr/libexec/PlistBuddy -c "Set :CFBundleDevelopmentRegion en" "$POKEMINI_BUNDLE/Contents/Info.plist"
-codesign --force --deep --sign - "$POKEMINI_BUNDLE"
-codesign --verify --deep --strict "$POKEMINI_BUNDLE" \
-  || die "Pokémon Mini system plugin failed codesign verification."
+"$SCRIPT_DIR/bundle-pokemini-system-plugin.sh" "$APP_IN_ARCHIVE"
 
 # Check the complete offline core inventory before notarization. RetroArch
 # arcade wrappers are user-installed external cores and are not shipped here.

@@ -50,6 +50,7 @@ class AppDelegate: NSObject, UNUserNotificationCenterDelegate {
     private static let playStation2SystemAvailabilityMigrationKey = "playStation2SystemAvailabilityMigration"
     private static let neoGeoSystemAvailabilityMigrationKey = "neoGeoSystemAvailabilityMigration"
     private static let neoGeoSystemAvailabilityMigrationV2Key = "neoGeoSystemAvailabilityMigrationV2"
+    private static let neoGeoSystemAvailabilityMigrationV3Key = "neoGeoSystemAvailabilityMigrationV3"
     private static let playStationSystemAvailabilityMigrationKey = "playStationSystemAvailabilityMigration"
     private static let pokemonMiniSystemAvailabilityMigrationKey = "pokemonMiniSystemAvailabilityMigrationV2"
     private static let wiiSystemAvailabilityMigrationKey = "wiiSystemAvailabilityMigration"
@@ -847,6 +848,17 @@ class AppDelegate: NSObject, UNUserNotificationCenterDelegate {
             let system = OEDBSystem.system(for: plugin, in: context)
             system.isEnabled = true
             defaults.set(true, forKey: Self.neoGeoSystemAvailabilityMigrationV2Key)
+        }
+
+        // System availability belongs to each library database. Re-enable Neo
+        // Geo once per library so databases created after the older global
+        // migrations also get the default, while preserving later user changes.
+        let neoGeoMigrationKey = "\(Self.neoGeoSystemAvailabilityMigrationV3Key).\(library.databaseFolderURL.path)"
+        if !defaults.bool(forKey: neoGeoMigrationKey),
+           let plugin = OESystemPlugin.systemPlugin(forIdentifier: "openemu.system.neogeo") {
+            let system = OEDBSystem.system(for: plugin, in: context)
+            system.isEnabled = true
+            defaults.set(true, forKey: neoGeoMigrationKey)
         }
 
         if !defaults.bool(forKey: Self.playStationSystemAvailabilityMigrationKey),

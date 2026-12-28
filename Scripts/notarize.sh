@@ -55,6 +55,13 @@ ditto "$APP_SRC" "$APP" || die "Failed to copy app."
 # temporary copy writable before replacing ad-hoc signatures with Developer ID.
 chmod -R u+rwX "$APP" || die "Failed to make temporary app writable."
 
+# The Pokémon Mini system plugin is outside the main app target. Ensure it is
+# present before signing, including when notarize.sh receives a plain app bundle.
+"$SCRIPT_DIR/bundle-pokemini-system-plugin.sh" "$APP" \
+  || die "Failed to bundle the Pokémon Mini system plugin."
+[ -d "$APP/Contents/PlugIns/Cores/PokeMini.oecoreplugin" ] \
+  || die "PokeMini core is missing; use the complete release app bundle."
+
 # ── 3. Credential check ──────────────────────────────────────────────────────
 echo ""
 echo "=== Credential check ==="

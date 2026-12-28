@@ -16,7 +16,8 @@ Também são incluídos os cores adicionados ao fork: ARMSX2, FBNeo e
 Geolith e VICE para Commodore 64. O VICE é compilado em ARM64 e
 copiado como um bundle relativo com os dados da máquina embutidos; portanto o
 usuário não precisa instalar RetroArch, baixar o core ou acessar Appcasts.
-Pokémon Mini permanece excluído por decisão do projeto.
+Pokémon Mini é distribuído com o core PokeMini e o system plugin
+`Pokemon mini.oesystemplugin`, que permite selecionar o console na biblioteca.
 
 DeSmuME e PPSSPP possuem projetos nativos no checkout e fazem parte da matriz
 de build Release. Ambos foram validados em arm64. O PPSSPP exige o relink

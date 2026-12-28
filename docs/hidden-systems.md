@@ -1,12 +1,12 @@
-# Hidden systems in this build
+# System visibility
 
-PokeMini (`openemu.system.pokemini`) and Commodore 64 (`openemu.system.c64`) are intentionally hidden from the user interface.
+No systems are intentionally hidden from the user interface in the current
+build. Pokémon Mini appears in the console list when both its PokeMini core and
+`Pokemon mini.oesystemplugin` are bundled in the app.
 
-They do not appear in Library, Controls, Cores, System Files, or file-import choices. The underlying bundled assets are kept in the repository so existing Xcode project references remain valid and the application can build safely.
+The PokeMini system plugin is outside the main app target. Both
+`Scripts/release.sh` and `Scripts/notarize.sh` use
+`Scripts/bundle-pokemini-system-plugin.sh` to add it before the app is signed.
 
-The System Files filter also checks the installed core's bundle identifier and display name. This covers older local core bundles that report incomplete system identifiers.
-
-Legacy PokeMini bundles sometimes use `openemu.system.pokemonmini` instead of
-`openemu.system.pokemini`. Both forms are filtered in Preferences → Cores, so
-an old core installed in Application Support cannot restore PokeMini to the
-interface.
+Neo Geo is enabled once per library database when its system plugin is
+available. Later changes made by the user are preserved.

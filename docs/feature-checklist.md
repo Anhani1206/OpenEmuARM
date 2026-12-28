@@ -17,7 +17,7 @@ eles não dependem de Appcast ou download inicial pelo usuário:
 - [x] Picodrive, SNES9x, BSNES, VecXGL, Potator, DeSmuME e PPSSPP.
 - [x] ARMSX2, FBNeo, Geolith e VICE.
 - [x] Commodore 64: VICE com dados da máquina incorporados no bundle.
-- [x] Pokémon Mini permanece excluído da distribuição offline por decisão do projeto.
+- [x] Pokémon Mini: core e system plugin incluídos na distribuição offline.
 
 Detalhes do empacotamento e da validação estão em
 [bundled-core-packaging.md](bundled-core-packaging.md).

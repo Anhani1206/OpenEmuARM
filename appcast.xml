@@ -15,6 +15,33 @@
         <ul>
         <li>Fixed patched ROMs from ZIP archives being saved with the archive extension. The patched file now keeps the original ROM's extension for every console. For example, an `.sfc` SNES ROM remains `.sfc`, and an `.md` Mega Drive ROM remains `.md`.</li>
         </ul>
+        <h3>System availability</h3>
+        <ul>
+        <li>Bundled the Pokémon Mini system plugin with the PokeMini core so Pokémon Mini can be enabled in the console list.</li>
+        <li>Neo Geo is enabled by default for each library, including existing libraries after this update.</li>
+        </ul>
+        ]]>
+      </description>
+      <pubDate>Mon, 28 Dec 2026 10:37:50 +0000</pubDate>
+      <sparkle:minimumSystemVersion>11.0</sparkle:minimumSystemVersion>
+      <enclosure
+        url="https://github.com/Anhani1206/OpenEmuARM/releases/download/v2.3.1/OpenEmuARM.dmg"
+        sparkle:version="31"
+        sparkle:shortVersionString="2.3.1"
+        sparkle:edSignature="ZvyE0M8mcFWqbUHDerjETQ/SGABjzmh5AUPBjLceCN0ebGEQib1it5/wIEJe0uzLpu/DnQNFQGxW3rx1BVqVBQ=="
+        length="201806034"
+        type="application/octet-stream"/>
+    </item>
+    <item>
+      <title>OpenEmuARM 2.3.1</title>
+      <description>
+        <![CDATA[
+        <h2>OpenEmuARM 2.3.1</h2>
+        <h3>What's New in 2.3.1</h3>
+        <h3>Apply Patch</h3>
+        <ul>
+        <li>Fixed patched ROMs from ZIP archives being saved with the archive extension. The patched file now keeps the original ROM's extension for every console. For example, an `.sfc` SNES ROM remains `.sfc`, and an `.md` Mega Drive ROM remains `.md`.</li>
+        </ul>
         ]]>
       </description>
       <pubDate>Wed, 23 Dec 2026 15:21:49 +0000</pubDate>

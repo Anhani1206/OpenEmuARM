@@ -1,6 +1,6 @@
 cask "openemu-silicon" do
   version "2.3.1"
-  sha256 "e4a34a1e25388b7ac3a14c11a523b182a71b31db138c707377317d030cf8ced8"
+  sha256 "2b69d651ca53177800f19bf2a244f2e640d6aa48b1bd75c10211c35876e20f8f"
 
   url "https://github.com/Anhani1206/OpenEmuARM/releases/download/v#{version}/OpenEmuARM.dmg"
   name "OpenEmuARM"
@@ -15,7 +15,7 @@ cask "openemu-silicon" do
   auto_updates true
   depends_on macos: :big_sur
 
-  app "OpenEmu.app"
+  app "OpenEmuARM.app"
 
   zap trash: [
     "~/Library/Application Support/OpenEmu",
